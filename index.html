@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คป.ฉะเชิงเทรา 2569 — ระบบบริหารจัดการและรายงานข้อมูลน้ำ (v2.18.0)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rid-navy: #0f3b66;
+      --rid-gold: #c99a2e;
+      --rid-bg: #f1f5f9;
+    }
+    body {
+      font-family: 'Sarabun', 'Inter', sans-serif;
+      background-color: var(--rid-bg);
+      color: #0f172a;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    .overlay-stage {
+      position: relative;
+      width: 100%;
+      min-height: 460px;
+      background-color: #f8fafc;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      border: 2px dashed #cbd5e1;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .overlay-badge {
+      position: absolute;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+      transition: box-shadow 0.15s ease;
+    }
+    .overlay-badge:active {
+      cursor: grabbing;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+      z-index: 50;
+    }
+
+    table.sb2-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; background: #fff; }
+    table.sb2-table th, table.sb2-table td { border: 1px solid #000; padding: 3px 4px; text-align: center; vertical-align: middle; }
+    table.sb2-table th.sb2-top { background: #a9d08e; font-weight: 700; font-size: 0.95rem; padding: 7px; color: #000; }
+    table.sb2-pump-table th.sb2-top { background: #a9d08e; font-weight: 700; font-size: 0.95rem; padding: 7px; color: #000; }
+    table.sb2-pump-table th.sb2-col { background: #b7d7a8; font-weight: 700; font-size: 0.78rem; color: #000; }
+    table.sb2-pump-table tr.sb2-total td { background: #b7d7a8; font-weight: 700; }
+    table.sb2-table th.sb2-col { background: #ffd966; font-weight: 700; font-size: 0.75rem; color: #000; }
+    table.sb2-table tr.sb2-total td { background: #fff2cc; font-weight: 700; }
+    table.sb2-table td.rain-hl { background: #fef08a !important; box-shadow: inset 0 0 0 2px #d97706; }
+    table.sb2-table td.left { text-align: left; }
+    table.sb2-table td.right { text-align: right; }
+    table.sb2-table input.sb2-in { width: 100%; min-width: 48px; border: 1px solid transparent; background: transparent; text-align: right; font-size: 0.76rem; padding: 1px 2px; }
+    table.sb2-table input.sb2-in.text-left { text-align: left; min-width: 180px; white-space: normal; word-break: break-word; }
+    table.sb2-table td.sb2-name-cell, table.sb2-pump-table td.sb2-building-cell {
+      min-width: 240px; max-width: 420px; white-space: normal; word-break: break-word; text-align: left;
+    }
+    table.sb2-pump-table textarea.sb2-building-in {
+      width: 100%; min-width: 260px; border: 1px solid transparent; background: transparent;
+      text-align: left; font-size: 0.78rem; font-weight: 600; line-height: 1.35; padding: 2px 4px; resize: vertical;
+    }
+    table.sb2-table input.sb2-in.center { text-align: center; min-width: 66px; }
+    table.sb2-table th.sb2-gate-time-col, table.sb2-table td.sb2-gate-time-cell { min-width: 118px; width: 118px; white-space: nowrap; }
+    table.sb2-table input.sb2-in.gate-time { min-width: 108px; width: 100%; font-variant-numeric: tabular-nums; }
+    table.sb2-table input.sb2-in:focus, table.sb2-pump-table textarea.sb2-building-in:focus {
+      outline: none; border-color: #2563eb; background: #fffde7; border-radius: 2px;
+    }
+    .sb2-verify-wrap { margin-top: 10px; display: flex; justify-content: flex-start; }
+    table.sb2-verify-table { width: auto; min-width: 480px; border-collapse: collapse; font-size: 0.82rem; background: transparent; color: #000; border: none; }
+    table.sb2-verify-table th, table.sb2-verify-table td { border: none !important; padding: 3px 16px; text-align: center; vertical-align: middle; }
+    table.sb2-verify-table input.sb2-v-in { width: 100%; border: 1px solid transparent; background: transparent; text-align: center; font-size: 0.82rem; padding: 1px 4px; color: #000; }
+    table.sb2-verify-table input.sb2-v-in.bold { font-weight: 700; }
+
+    table.gov-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff; }
+    table.gov-table th, table.gov-table td { border: 1px solid #000; padding: 5px 7px; text-align: center; vertical-align: middle; }
+    table.gov-table th.gov-col { background: #9bc2e6; font-weight: 700; font-size: 0.82rem; color: #000; line-height: 1.25; }
+    table.gov-table tr.group-peach td { background: #f8cbad; }
+    table.gov-table tr.group-sky td { background: #9bc2e6; }
+    table.gov-table tr.group-amber td { background: #f4b084; }
+    table.gov-table tr.subtotal td { font-weight: 700; }
+    table.gov-table tr.subtotal.group-peach td { background: #f8cbad; }
+    table.gov-table tr.subtotal.group-sky td { background: #8ea9db; }
+    table.gov-table tr.subtotal.group-amber td { background: #ed7d31; color: #000; }
+    table.gov-table tr.grand-total td { background: #5b9bd5; color: #000; font-weight: 700; }
+    table.gov-table td.sb1-name-cell { text-align: left; padding: 5px 9px; line-height: 1.35; }
+    table.gov-table td.sb1-num-cell { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table.gov-table input.gov-in { width: 100%; min-width: 64px; border: 1px solid transparent; background: transparent; text-align: right; font-size: 0.84rem; padding: 2px 4px; }
+    table.gov-table input.gov-in.gov-num-comma { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; min-width: 82px; }
+    table.gov-table input.gov-in.text-left { text-align: left; min-width: 170px; }
+    table.gov-table input.gov-in:focus { outline: none; border-color: #2563eb; background: #fffde7; border-radius: 3px; }
+    .sb1-sign-box { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 12px; margin-left: 4.5%; font-size: 13px; color: #0f172a; }
+    .sb1-sign-header { width: 240px; text-align: center; font-weight: 700; margin-bottom: 4px; }
+    .sb1-sign-row { display: flex; align-items: flex-start; gap: 28px; }
+    .sb1-sign-col { display: flex; flex-direction: column; align-items: center; }
+    .sb1-sign-line { width: 230px; border: none; text-align: center; padding: 2px 6px; font-weight: 600; background: transparent; }
+    .sb1-sign-line-right { width: 170px; border: none; text-align: center; padding: 2px 6px; font-weight: 700; background: transparent; }
+    .sb1-sign-role { width: 250px; font-size: 12.5px; color: #0f172a; text-align: center; padding-top: 2px; border: none; background: transparent; }
+
+    table.radio-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; background: #fff; }
+    table.radio-table th, table.radio-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+    table.radio-table th.radio-top { background: #d9e1f2; font-weight: 700; font-size: 0.95rem; padding: 7px; text-align: center; color: #000; }
+    table.radio-table tr.radio-sec td { background: #ededed; font-weight: 700; }
+    table.radio-table tr.radio-total td { background: #fff2cc; font-weight: 700; }
+    table.radio-table input.radio-in { width: 100%; border: 1px solid transparent; background: transparent; font-size: 0.79rem; padding: 1px 3px; }
+    table.radio-table input.radio-in.right { text-align: right; }
+    table.radio-table input.radio-in.center { text-align: center; }
+    table.radio-table input.radio-in:focus { outline: none; border-color: #2563eb; background: #fffde7; border-radius: 2px; }
+
+    @media print {
+      body { background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      #main-wrapper { margin-left: 0 !important; width: 100% !important; }
+      #content-area { padding: 0 !important; max-width: 100% !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; border-radius: 0 !important; break-inside: avoid; }
+      .overlay-stage { border: 1px solid #cbd5e1 !important; min-height: 420px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <style id="dynamic-print-page">@page { size: A4 landscape; margin: 8mm; }</style>
+
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-[100] hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">บันทึกเรียบร้อย</span>
+  </div>
+
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="no-print fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
+
+  <aside id="sidebar" class="no-print fixed left-0 top-0 z-40 flex h-full w-72 -translate-x-full flex-col bg-[#0f3b66] text-white shadow-xl transition-transform duration-200 lg:translate-x-0">
+    <div class="flex items-center gap-3 border-b border-white/15 px-4 py-4">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c99a2e] text-white font-bold shadow">ชป.</div>
+      <div class="min-w-0">
+        <div class="truncate text-sm font-bold tracking-wide">คป.ฉะเชิงเทรา 2569</div>
+        <div class="truncate text-[11px] text-blue-100">ระบบบริหารจัดการและรายงานข้อมูลน้ำ</div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="ml-auto rounded-lg p-1.5 hover:bg-white/10 lg:hidden" title="ปิดเมนู">✕</button>
+    </div>
+    <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-3 space-y-4 text-sm"></nav>
+    <div class="border-t border-white/15 px-4 py-3 text-[11px] text-blue-100">
+      <div class="flex items-center justify-between">
+        <span id="sidebar-ver">v2.18.0-sb1</span>
+        <span id="sidebar-date-label" class="font-semibold text-[#ffd97d]">18 ธ.ค. 2569</span>
+      </div>
+      <div class="mt-1 opacity-80">กรมชลประทาน • โครงการชลประทานฉะเชิงเทรา</div>
+    </div>
+  </aside>
+
+  <div id="main-wrapper" class="flex min-h-screen flex-1 flex-col lg:ml-72 transition-all duration-200">
+    <header class="no-print sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur sm:px-5">
+      <button onclick="toggleSidebar()" class="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100" title="ย่อ/ขยายเมนู">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <h1 id="page-title" class="truncate text-base font-bold text-[#0f3b66] sm:text-lg">สบ.1</h1>
+        <p id="page-subtitle" class="truncate text-[11px] text-slate-500">หมวดที่ 1: ข้อมูลดิบ (Raw Data)</p>
+      </div>
+
+      <div class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+        <span class="text-xs font-medium text-slate-600">วันที่:</span>
+        <input id="work-date" type="date" onchange="changeWorkDate(this.value)" class="bg-transparent text-xs font-semibold text-slate-800 outline-none" />
+        <span id="thai-date-badge" class="hidden rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-[#0f3b66] sm:inline">18 ธ.ค. 2569</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="auto-sync-toggle" onclick="toggleAutoCloudSync()" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100" title="เปิด/ปิด การส่งข้อมูลเข้าโฟลเดอร์ ณฐ อัตโนมัติ">🔄 Auto: เปิด</button>
+        <span id="cloud-sync-status" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-600">☁️ พร้อม</span>
+        <button onclick="saveAllData(true, true)" class="rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1a548d]">💾 บันทึก</button>
+        <button onclick="syncToNathaCloud(true)" class="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100">☁️ ส่งโฟลเดอร์ ณฐ</button>
+        <button onclick="saveHistorySnapshot()" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-[#0f3b66] hover:bg-blue-100">🕒 เก็บประวัติ</button>
+        <label class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
+          📥 นำเข้า
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelToCurrentSheet(event)" class="hidden" />
+        </label>
+        <button onclick="exportCurrentSheetExcel()" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">📤 Excel ชีตนี้</button>
+        <button onclick="exportAllSheetsExcel()" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">📦 Excel ทั้งหมด</button>
+        <button onclick="openPrintModal()" class="rounded-lg bg-[#c99a2e] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">🖨️ พิมพ์</button>
+      </div>
+    </header>
+
+    <div id="print-header" class="hidden print:flex items-center justify-between border-b-2 border-[#0f3b66] pb-2 mb-3">
+      <div>
+        <div class="text-base font-bold text-[#0f3b66]">โครงการชลประทานฉะเชิงเทรา (คป.ฉะเชิงเทรา) — กรมชลประทาน</div>
+        <div id="print-sheet-title" class="text-sm font-semibold text-slate-700"></div>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <div>ข้อมูล ณ วันที่ <span id="print-date-text" class="font-semibold">18 ธ.ค. 2569</span></div>
+        <div>พิมพ์จากระบบรายงานน้ำ คป.ฉะเชิงเทรา 2569</div>
+      </div>
+    </div>
+
+    <main id="content-area" class="flex-1 p-3 sm:p-5"></main>
+  </div>
+
+  <div id="print-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#0f3b66]">ตั้งค่าการพิมพ์ (1 แผ่นต่อชีต)</h3>
+        <button onclick="closePrintModal()" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <div class="mt-4 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกชีตที่ต้องการพิมพ์</label>
+          <select id="print-sheet-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0f3b66]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดกระดาษ</label>
+          <select id="print-paper-size" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0f3b66]">
+            <option value="A4">A4 (210 × 297 มม.)</option>
+            <option value="A3">A3 (297 × 420 มม.)</option>
+            <option value="A2">A2 (420 × 594 มม.)</option>
+            <option value="A1">A1 (594 × 841 มม.)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">การวางแนวกระดาษ</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 hover:bg-slate-50">
+              <input type="radio" name="print-orient" value="landscape" checked />
+              <span>แนวนอน (Landscape)</span>
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 hover:bg-slate-50">
+              <input type="radio" name="print-orient" value="portrait" />
+              <span>แนวตั้ง (Portrait)</span>
+            </label>
+          </div>
+        </div>
+        <div id="print-recommend-note" class="rounded-lg bg-blue-50 px-3 py-2 text-xs text-[#0f3b66]"></div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closePrintModal()" class="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">ยกเลิก</button>
+        <button onclick="executePrint()" class="rounded-lg bg-[#0f3b66] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1a548d]">🖨️ สั่งพิมพ์ทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="json-restore-input" type="file" accept=".json" onchange="restoreFullJSON(event)" class="hidden" />
+
+  <script>
+    const APP_VERSION = 'v2.18.0-sb1';
+    const STORAGE_KEY = 'rid_chachoengsao_2569_new_v2_18_0';
+    const CLOUD_SAVE_URL = 'https://script.google.com/macros/s/AKfycbyXN0-t9GdmivfXrypS_AWMQcK747vL6r4j-w9AUtFQOQ1j0Tl2KJBmP-AdDcMXB6kD/exec';
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+    const NAV_GROUPS = [
+      {
+        title: 'หมวดที่ 1: ข้อมูลดิบ (Raw Data)',
+        items: [
+          { id: 'sb1', label: 'สบ.1' },
+          { id: 'sb2_gate', label: 'สบ.2 (เปิดบานระบายน้ำ)' },
+          { id: 'sb2_pump', label: 'สบ.2 (เครื่องสูบน้ำ)' },
+          { id: 'sb3', label: 'สบ.3' },
+          { id: 'siyat', label: 'คลองสียัด' },
+          { id: 'pluang', label: 'พลวง - พระองค์ - กรอกเคียน' },
+        ]
+      },
+      {
+        title: 'หมวดที่ 2: สรุปผล แผนที่ และกราฟ',
+        items: [
+          { id: 'water_input', label: 'กรอกข้อมูลจัดการน้ำ' },
+          { id: 'water_mgmt2', label: 'จัดการน้ำ(2)' },
+          { id: 'info', label: 'Info' },
+          { id: 'report', label: 'รายงาน' },
+          { id: 'info_sbp9', label: 'Info (ส่ง สชป.9)' },
+          { id: 'table_input2', label: 'ตารางกรอกข้อมูล (2)' },
+          { id: 'summary', label: 'สรุป' },
+          { id: 'all_charts', label: 'รวมกราฟอ่าง' },
+          { id: 'data_2568', label: 'Data 2568' },
+          { id: 'data_namchon2', label: 'data น้ำโจน2' },
+          { id: 'send_ang2', label: 'ส่ง อ่าง2' },
+          { id: 'data_namchon16', label: 'data น้ำโจน 16' },
+          { id: 'send_ang16', label: 'ส่ง อ่าง16' },
+          { id: 'data_rabom', label: 'data ระบม' },
+          { id: 'send_rabom', label: 'ส่งระบม' },
+          { id: 'data_latkrathing', label: 'data ลาดกระทิง' },
+          { id: 'send_krathing', label: 'ส่ง กระทิง' },
+        ]
+      },
+      {
+        title: 'หมวดที่ 3: การแสดงผลและจัดการระบบ',
+        items: [
+          { id: 'print_center', label: 'ศูนย์การพิมพ์ (Print Manager)' },
+          { id: 'history_backup', label: 'ประวัติย้อนหลัง & สำรองข้อมูล' },
+        ]
+      }
+    ];
+
+    const RESERVOIR_META = {
+      namchon2: { name: 'น้ำโจน 2', dataSheet: 'data_namchon2', chartSheet: 'send_ang2', maxLevel: 1.96, minLevel: 0.30, unit: 'ล้าน ลบ.ม.' },
+      namchon16: { name: 'น้ำโจน 16', dataSheet: 'data_namchon16', chartSheet: 'send_ang16', maxLevel: 2.15, minLevel: 0.25, unit: 'ล้าน ลบ.ม.' },
+      rabom: { name: 'คลองระบม', dataSheet: 'data_rabom', chartSheet: 'send_rabom', maxLevel: 56.00, minLevel: 4.50, unit: 'ล้าน ลบ.ม.' },
+      latkrathing: { name: 'อ่างฯ ลาดกระทิง', dataSheet: 'data_latkrathing', chartSheet: 'send_krathing', maxLevel: 5.50, minLevel: 0.20, unit: 'ล้าน ลบ.ม.' },
+    };
+
+    const DEFAULT_BADGE_POS = {
+      water_mgmt2: [{ id: 'namchon2', x: 8, y: 12 }, { id: 'namchon16', x: 35, y: 12 }, { id: 'rabom', x: 62, y: 12 }, { id: 'latkrathing', x: 8, y: 52 }, { id: 'siyat', x: 35, y: 52 }],
+      info: [{ id: 'namchon2', x: 6, y: 14 }, { id: 'namchon16', x: 30, y: 14 }, { id: 'rabom', x: 54, y: 14 }, { id: 'latkrathing', x: 6, y: 48 }, { id: 'siyat', x: 30, y: 48 }],
+      info_sbp9: [{ id: 'namchon2', x: 6, y: 14 }, { id: 'namchon16', x: 30, y: 14 }, { id: 'rabom', x: 54, y: 14 }, { id: 'latkrathing', x: 6, y: 48 }, { id: 'siyat', x: 30, y: 48 }],
+      summary: [{ id: 'namchon2', x: 6, y: 12 }, { id: 'namchon16', x: 30, y: 12 }, { id: 'rabom', x: 54, y: 12 }, { id: 'latkrathing', x: 76, y: 12 }],
+      all_charts: [{ id: 'namchon2', x: 4, y: 8 }, { id: 'namchon16', x: 28, y: 8 }, { id: 'rabom', x: 52, y: 8 }, { id: 'latkrathing', x: 76, y: 8 }]
+    };
+
+    const fmtCm = v => (isNaN(parseFloat(v)) ? '0.00' : parseFloat(v).toFixed(2));
+    const fmtNum = (v, dash = false) => {
+      const n = parseFloat(v);
+      if (isNaN(n)) return dash ? '-' : '0.00';
+      if (dash && Math.abs(n) < 1e-9) return '-';
+      return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    const fmtThaiDateFromISO = iso => {
+      if (!iso) return '-';
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${y + 543}`;
+    };
+    const getDayOfYearIndex = iso => {
+      const [, m, d] = (iso || '2026-12-18').split('-').map(Number);
+      const dt = new Date(2026, (m || 12) - 1, d || 18);
+      return Math.max(0, Math.min(364, Math.floor((dt - new Date(2026, 0, 1)) / 86400000)));
+    };
+    const getThaiDayMonth = idx => {
+      const dt = new Date(2026, 0, 1 + idx);
+      return `${dt.getDate()} ${THAI_MONTHS_SHORT[dt.getMonth()]}`;
+    };
+    const percentColor = pct => pct < 30 ? '#dc2626' : pct < 50 ? '#eab308' : pct < 80 ? '#16a34a' : '#2563eb';
+    const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function showToast(msg, icon = '✅') {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2800);
+    }
+
+    function genDailySeries(maxCap, minCap, r66, r67, r68, r69) {
+      const rows = [];
+      for (let i = 0; i < 365; i++) {
+        const wave = Math.sin((i / 365) * Math.PI * 2 - 1.2) * 0.14 + (i > 150 && i < 290 ? 0.12 : 0);
+        const clamp = v => Number(Math.max(minCap, Math.min(maxCap, v)).toFixed(3));
+        rows.push({
+          idx: i, date: getThaiDayMonth(i),
+          y2566: clamp(maxCap * (r66 + wave)),
+          y2567: clamp(maxCap * (r67 + wave * 0.9)),
+          y2568: clamp(maxCap * (r68 + wave * 0.85)),
+          y2569: i <= 351 ? clamp(maxCap * (r69 + wave * 0.95)) : null,
+          max: maxCap, min: minCap,
+        });
+      }
+      return rows;
+    }
+
+    function baselineSB1Default() {
+      return [
+        { group: 1, groupLabel: 'อ่างเก็บน้ำภายในศูนย์ฯ', no: 1, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 10.1', crest: 37.50, cap: 31000, level: 37.50, vol: 31000, usable: 21000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 1, no: 2, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 10.2', crest: 39.25, cap: 48500, level: 39.25, vol: 48500, usable: 40500, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 1, no: 3, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 12', crest: 41.25, cap: 160000, level: 40.95, vol: 137000, usable: 117000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 1, no: 4, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 13', crest: 48.80, cap: 22285, level: 48.30, vol: 17557, usable: 10113, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 1, no: 5, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 14', crest: 47.30, cap: 110000, level: 47.23, vol: 104600, usable: 102600, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 2, groupLabel: 'อ่างเก็บน้ำนอกศูนย์ที่ส่งน้ำเข้าศูนย์ฯ', no: 6, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 2', crest: 56.30, cap: 1960000, level: 55.24, vol: 1392000, usable: 1332000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 2, no: 7, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 8', crest: 49.00, cap: 608000, level: 47.82, vol: 336800, usable: 324800, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 3, groupLabel: 'อ่างเก็บน้ำนอกศูนย์ฯ', no: 8, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 5', crest: 51.50, cap: 625000, level: 50.20, vol: 392000, usable: 372000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 3, no: 9, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 6', crest: 52.70, cap: 250000, level: 48.70, vol: 39000, usable: 17000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+        { group: 3, no: 10, name: 'อ่างเก็บน้ำลุ่มน้ำโจนแห่งที่ 16', crest: 33.50, cap: 1970000, level: 33.36, vol: 1554000, usable: 1464000, rain: 0, release: 0, inflow: 0, spillway: 0, note: '' },
+      ];
+    }
+
+    function baselineSB2GateDefault() {
+      const names = ['ปตร.บางนาง','ปตร.ท่าแค','ปตร.บางข้าว','ปตร.บางหัก','ปตร.หลอดยายคำ','ปตร.ต้นหมัน','ปตร.บ้านโพธิ์','ปตร.นาล่าง','ปตร.ทุ่งช้าง','ปตร.หนองบัว','ปตร.นาบน','ปตร.ทรายมูล','ปตร.บางไผ่','ปตร.ท่าทองหลาง'];
+      return names.map((name, i) => ({
+        no: i + 1, name, prevUp: 1.3, prevDownTime: '', prevDown: 0, curUp: 1.3, curDown: 0, crest: 1.3,
+        rain: 0, rainHighlight: name === 'ปตร.บ้านโพธิ์', pumpTime: '', pumpCount: 0, pumpVol: 0,
+        gateTime: name === 'ปตร.ต้นหมัน' ? '14.30-24.00' : '',
+        inFloatLabel: 'ยกลอย', inFloatHours: 0, inFloatVol: 0, inHours: 0, inVol: 0, inLiftCm: 0,
+        outFloatLabel: 'ยกลอย', outFloatHours: name === 'ปตร.ต้นหมัน' ? 9.5 : 0, outFloatVol: 0, outHours: 0,
+        outVol: name === 'ปตร.ต้นหมัน' ? 36357 : 0, outLiftCm: name === 'ปตร.ต้นหมัน' ? 10 : 0, note: ''
+      }));
+    }
+
+    function baselineSB2PumpDefault() {
+      const names = ['ปตร.บางนาง','ปตร.ท่าแค','ปตร.บางข้าว','ปตร.บางหัก','ปตร.หลอดยายคำ','ปตร.ต้นหมัน','ปตร.บ้านโพธิ์','ปตร.นาล่าง','ปตร.ทุ่งช้าง','ปตร.หนองบัว','ปตร.นาบน','ปตร.ทรายมูล','ปตร.บางไผ่','ปตร.ท่าทองหลาง'];
+      return names.map((name, i) => ({
+        no: i + 1, station: name, building: `เครื่องสูบน้ำขนาด ø 1.40 ม. - 2 ท่อ ที่${name}`, note: '',
+        lines: [
+          { label: 'ท่อที่ 1', time: '', inPipes: 0, inHours: 0, inVol: 0, outPipes: 0, outHours: 0, outVol: 0, note: '' },
+          { label: 'ท่อที่ 2', time: name === 'ปตร.ต้นหมัน' ? '07.30-14.30 ท่อ 2' : '', inPipes: 0, inHours: 0, inVol: 0, outPipes: name === 'ปตร.ต้นหมัน' ? 1 : 0, outHours: name === 'ปตร.ต้นหมัน' ? 7 : 0, outVol: name === 'ปตร.ต้นหมัน' ? 75600 : 0, note: '' }
+        ]
+      }));
+    }
+
+    function baselineSB3Default() {
+      return {
+        addressee: 'เรียน ผคป.ฉะเชิงเทรา',
+        reportTitle: 'ฝ่ายส่งน้ำฯ ที่ 3 ฉะเชิงเทรา ขอรายงานปริมาณน้ำและระดับน้ำ ประจำวันที่',
+        reportDateThai: '18 ธันวาคม 2569', refDate: '17/12/2026',
+        rabom: { rain: '-', level: '39.15', vol: '42,530,000', gateDay: '145,757', totalDay: '145,757' },
+        latkrathing: { rain: '-', level: '58.84', vol: '3,920,000', gateDay: '-', totalCms: '-' },
+        note: '', signer: 'นายวินัย คันโท', verifier: 'นายชญาน์ทัต สิทธิวิชชาพร', verifierRole: 'หัวหน้าฝ่ายส่งน้ำและบำรุงรักษาที่ 3'
+      };
+    }
+
+    function createDefaultState() {
+      const n2 = genDailySeries(1.96, 0.30, 0.68, 0.50, 0.45, 0.72);
+      const n16 = genDailySeries(2.15, 0.25, 0.62, 0.55, 0.48, 0.74);
+      const rb = genDailySeries(56.00, 4.50, 0.70, 0.60, 0.54, 0.76);
+      const lk = genDailySeries(5.50, 0.20, 0.55, 0.42, 0.36, 0.71);
+      return {
+        revision: APP_VERSION,
+        workDate: '2026-12-18',
+        activeSheet: 'sb1',
+        sb1_baseline_date: '2026-12-17', sb1_active_date: '2026-12-17', sb1_confirm_status: 'ยืนยันข้อมูล',
+        sb1_snapshots: { '2026-12-17': baselineSB1Default() },
+        sb1: [
+          { station: 'อ่างฯ น้ำโจน 2', maxLevel: 37.50, curLevel: 36.12, cap: 1.96, vol: 1.41, note: 'ปกติ' },
+          { station: 'อ่างฯ น้ำโจน 16', maxLevel: 48.80, curLevel: 46.90, cap: 2.15, vol: 1.59, note: 'ปกติ' },
+          { station: 'อ่างฯ คลองระบม', maxLevel: 49.00, curLevel: 47.45, cap: 56.00, vol: 42.56, note: 'เฝ้าระวัง' },
+          { station: 'อ่างฯ ลาดกระทิง', maxLevel: 50.20, curLevel: 48.30, cap: 5.50, vol: 3.92, note: 'ปกติ' },
+          { station: 'ปตร.ท่าลาด', maxLevel: 2.50, curLevel: 1.85, cap: 0.00, vol: 0.00, note: 'ระบายตามแผน' },
+        ],
+        sb2_gate_baseline_date: '2026-12-17', sb2_gate_active_date: '2026-12-17', sb2_gate_confirm_status: 'ยืนยันข้อมูล',
+        sb2_gate_snapshots: { '2026-12-17': baselineSB2GateDefault() },
+        sb2_pump_baseline_date: '2026-12-17', sb2_pump_active_date: '2026-12-17', sb2_pump_confirm_status: 'ยืนยันข้อมูล',
+        sb2_pump_snapshots: { '2026-12-17': baselineSB2PumpDefault() },
+        sb3_baseline_date: '2026-12-17', sb3_active_date: '2026-12-17', sb3_confirm_status: 'ยืนยันข้อมูล',
+        sb3_snapshots: { '2026-12-17': baselineSB3Default() },
+        siyat: [{ name: 'อ่างฯ คลองสียัด', cap: 420.00, vol: 268.50, inflow: 0.45, outflow: 1.10, note: 'ข้อมูลภายนอก/กบ.คลองสียัด' }],
+        pluang: [
+          { agency: 'พลวง', cap: 15.00, vol: 11.20, level: 24.50, inflow: 0.12, outflow: 0.18 },
+          { agency: 'พระองค์', cap: 22.00, vol: 16.40, level: 18.80, inflow: 0.25, outflow: 0.30 },
+          { agency: 'กรอกเคียน', cap: 10.00, vol: 7.10, level: 21.10, inflow: 0.08, outflow: 0.10 },
+        ],
+        water_input: {
+          reporter: 'นายสมชาย ใจดี (วิศวกรชลประทานปฏิบัติการ)',
+          director: 'นายวิชัย รักษ์น้ำ (ผอ.คป.ฉะเชิงเทรา)',
+          weather: 'ท้องฟ้าแจ่มใส มีเมฆบางส่วน ลมตะวันออกเฉียงเหนือ',
+          rainfallMm: 0.00,
+          remark: 'สถานการณ์น้ำในอ่างเก็บน้ำทั้ง 4 แห่งอยู่ในเกณฑ์ปกติถึงดี',
+        },
+        table_input2: [
+          { area: 'พื้นที่ชลประทานท่าลาด', targetRai: 119569, plantedRai: 84500, waterDemand: 2.40, note: 'คลองสายใหญ่ 34.100 กม.' },
+          { area: 'พื้นที่ชลประทานอ่างฯ ลาดกระทิง', targetRai: 2764, plantedRai: 2100, waterDemand: 0.18, note: 'ปกติ' },
+          { area: 'พื้นที่รับน้ำอ่างฯ คลองระบม', targetRai: 32000, plantedRai: 24500, waterDemand: 0.95, note: 'ปกติ' },
+        ],
+        data_namchon2: n2, data_namchon16: n16, data_rabom: rb, data_latkrathing: lk,
+        data_2568: n2.map((r, i) => ({ date: r.date, namchon2: r.y2568, namchon16: n16[i].y2568, rabom: rb[i].y2568, latkrathing: lk[i].y2568 })),
+        images: { bg_water_mgmt2: '', bg_info: '', bg_info_sbp9: '', bg_summary: '', bg_all_charts: '', siyat_chart_img: '', sig_reporter: '', sig_director: '' },
+        badgePos: JSON.parse(JSON.stringify(DEFAULT_BADGE_POS)),
+        history: [],
+      };
+    }
+
+    let state = loadState();
+    let activeCharts = [];
+    let sb2GateFilterText = '';
+    let sb2GateAutoCalc = false;
+    let data2568Filter = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return Object.assign(def, parsed, {
+            images: Object.assign(def.images, parsed.images || {}),
+            badgePos: Object.assign(def.badgePos, parsed.badgePos || {}),
+            water_input: Object.assign(def.water_input, parsed.water_input || {}),
+          });
+        }
+      } catch (e) {}
+      return createDefaultState();
+    }
+
+    function buildCloudPayload() {
+      const { images, ...dataWithoutImages } = state;
+      return { revision: APP_VERSION, workDate: state.workDate, activeSheet: state.activeSheet, updatedAt: new Date().toISOString(), data: dataWithoutImages };
+    }
+
+    async function saveToNathaFolder(fileName, payload) {
+      try {
+        const res = await fetch(CLOUD_SAVE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fileName, payload })
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (_) {}
+        if (!res.ok || (data && data.ok === false)) {
+          return { ok: false, message: (data && data.message) || `HTTP ${res.status}` };
+        }
+        return { ok: true, data };
+      } catch (err) {
+        try {
+          await fetch(CLOUD_SAVE_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ fileName, payload })
+          });
+          return { ok: true, opaque: true, message: 'ส่งคำขอแล้ว (รอตรวจสอบใน Drive)' };
+        } catch (err2) {
+          console.error('ส่งข้อมูลไปโฟลเดอร์ ณฐ ไม่สำเร็จ:', err2);
+          return { ok: false, message: err2 && err2.message ? err2.message : String(err2) };
+        }
+      }
+    }
+
+    let autoSyncTimer = null;
+    let autoSyncEnabled = true;
+    let lastSyncedHash = '';
+
+    function setCloudStatus(text, tone = 'neutral') {
+      const el = document.getElementById('cloud-sync-status');
+      if (!el) return;
+      const styles = {
+        neutral: 'border-slate-200 bg-slate-50 text-slate-600',
+        pending: 'border-amber-200 bg-amber-50 text-amber-800',
+        ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+        warn: 'border-rose-200 bg-rose-50 text-rose-800'
+      };
+      el.className = `rounded-lg border px-2 py-1.5 text-[11px] font-medium ${styles[tone] || styles.neutral}`;
+      el.textContent = text;
+    }
+
+    function updateAutoSyncButton() {
+      const btn = document.getElementById('auto-sync-toggle');
+      if (!btn) return;
+      if (autoSyncEnabled) {
+        btn.className = 'rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100';
+        btn.textContent = '🔄 Auto: เปิด';
+      } else {
+        btn.className = 'rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200';
+        btn.textContent = '⏸️ Auto: ปิด';
+      }
+    }
+
+    function toggleAutoCloudSync() {
+      autoSyncEnabled = !autoSyncEnabled;
+      updateAutoSyncButton();
+      if (autoSyncEnabled) {
+        setCloudStatus('☁️ รอส่งอัตโนมัติ', 'pending');
+        scheduleAutoCloudSync(500);
+        showToast('เปิดส่งข้อมูลเข้าโฟลเดอร์ ณฐ อัตโนมัติแล้ว', '🔄');
+      } else {
+        clearTimeout(autoSyncTimer);
+        setCloudStatus('⏸️ ปิด Auto', 'neutral');
+        showToast('ปิดการส่งอัตโนมัติแล้ว (ยังกดส่งเองได้)', '⏸️');
+      }
+    }
+
+    function payloadHash(obj) {
+      const str = JSON.stringify(obj);
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+      return `${str.length}:${h}`;
+    }
+
+    async function syncToNathaCloud(notify = false) {
+      const payload = buildCloudPayload();
+      const hash = payloadHash(payload.data);
+      const fileName = `rid_new_2569_${state.workDate || 'latest'}.json`;
+      setCloudStatus('☁️ กำลังส่ง...', 'pending');
+      const result = await saveToNathaFolder(fileName, payload);
+      if (result.ok && result.data && result.data.fileName) {
+        lastSyncedHash = hash;
+        setCloudStatus('☁️ ส่งแล้ว', 'ok');
+        if (notify) showToast(`บันทึกในโฟลเดอร์ ณฐ แล้ว: ${result.data.fileName}`, '☁️');
+      } else if (result.ok) {
+        lastSyncedHash = hash;
+        setCloudStatus('☁️ รอตรวจ Drive', 'ok');
+        if (notify) showToast('ส่งคำขอไปโฟลเดอร์ ณฐ แล้ว ให้กดรีเฟรช Drive เพื่อยืนยัน', '☁️');
+      } else {
+        setCloudStatus('⚠️ ส่งไม่สำเร็จ', 'warn');
+        if (notify) showToast(`ส่งไม่สำเร็จ: ${result.message}`, '⚠️');
+      }
+      return result.ok;
+    }
+
+    function scheduleAutoCloudSync(delayMs = 2500) {
+      if (!autoSyncEnabled || !CLOUD_SAVE_URL) return;
+      const payload = buildCloudPayload();
+      const hash = payloadHash(payload.data);
+      if (hash === lastSyncedHash) return;
+      setCloudStatus('⏳ รอส่ง...', 'pending');
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        syncToNathaCloud(false);
+      }, delayMs);
+    }
+
+    function initAutoCloudSync() {
+      updateAutoSyncButton();
+      window.addEventListener('beforeunload', () => {
+        if (!autoSyncEnabled || !CLOUD_SAVE_URL || !navigator.sendBeacon) return;
+        const payload = buildCloudPayload();
+        const hash = payloadHash(payload.data);
+        if (hash === lastSyncedHash) return;
+        const fileName = `rid_new_2569_${state.workDate || 'latest'}.json`;
+        const blob = new Blob([JSON.stringify({ fileName, payload })], { type: 'text/plain;charset=utf-8' });
+        navigator.sendBeacon(CLOUD_SAVE_URL, blob);
+      });
+    }
+
+    function getStorageStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || '';
+        const bytes = new Blob([raw]).size;
+        const kb = (bytes / 1024).toFixed(1);
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        const pct = Math.min(100, Math.round((bytes / (5 * 1024 * 1024)) * 100));
+        return { bytes, kb, mb, pct };
+      } catch (_) {
+        return { bytes: 0, kb: '0.0', mb: '0.00', pct: 0 };
+      }
+    }
+
+    function saveAllData(notify = false, syncCloud = false) {
+      let savedLocal = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        savedLocal = true;
+      } catch (e) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, state, { images: {} })));
+          savedLocal = true;
+          showToast('localStorage เต็ม: เก็บเฉพาะข้อมูลตาราง (แยกภาพออกแล้ว)', '⚠️');
+        } catch (e2) {
+          showToast('พื้นที่จัดเก็บในเครื่องไม่เพียงพอ แนะนำกด "ส่งโฟลเดอร์ ณฐ"', '⚠️');
+        }
+      }
+      if (notify && savedLocal) showToast(`บันทึกข้อมูล (${APP_VERSION}) เรียบร้อยแล้ว`);
+      if (syncCloud) syncToNathaCloud(false);
+      else scheduleAutoCloudSync(2500);
+    }
+
+    function destroyCharts() { activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} }); activeCharts = []; }
+
+    function getSB1ActiveRows() {
+      const base = state.sb1_baseline_date || '2026-12-17';
+      const active = state.sb1_active_date || base;
+      state.sb1_snapshots = state.sb1_snapshots || {};
+      if (!state.sb1_snapshots[base]) state.sb1_snapshots[base] = baselineSB1Default();
+      if (!state.sb1_snapshots[active]) state.sb1_snapshots[active] = JSON.parse(JSON.stringify(state.sb1_snapshots[base]));
+      return state.sb1_snapshots[active];
+    }
+
+    function getReservoirSummaryList() {
+      const rows = getSB1ActiveRows();
+      const siyat = state.siyat[0] || { cap: 420, vol: 268.5 };
+      const nj2 = rows.find(r => Number(r.no) === 6) || { cap: 1960000, vol: 1392000 };
+      const nj16 = rows.find(r => Number(r.no) === 10) || { cap: 1970000, vol: 1554000 };
+      const rabom = state.sb1[2] || { cap: 56.00, vol: 42.56 };
+      const lat = state.sb1[3] || { cap: 5.50, vol: 3.92 };
+      return [
+        { key: 'namchon2', name: 'อ่างฯ น้ำโจน 2', cap: Number(nj2.cap || 0) / 1e6, vol: Number(nj2.vol || 0) / 1e6 },
+        { key: 'namchon16', name: 'อ่างฯ น้ำโจน 16', cap: Number(nj16.cap || 0) / 1e6, vol: Number(nj16.vol || 0) / 1e6 },
+        { key: 'rabom', name: 'อ่างฯ คลองระบม', cap: Number(rabom.cap || 56.00), vol: Number(rabom.vol || 0) },
+        { key: 'latkrathing', name: 'อ่างฯ ลาดกระทิง', cap: Number(lat.cap || 5.50), vol: Number(lat.vol || 0) },
+        { key: 'siyat', name: 'อ่างฯ คลองสียัด', cap: Number(siyat.cap || 420), vol: Number(siyat.vol || 0) },
+      ].map(r => ({ ...r, pct: r.cap > 0 ? (r.vol / r.cap) * 100 : 0 }));
+    }
+
+    function syncTodayToDailySheets() {
+      const idx = getDayOfYearIndex(state.workDate);
+      const map = { namchon2: 'data_namchon2', namchon16: 'data_namchon16', rabom: 'data_rabom', latkrathing: 'data_latkrathing' };
+      getReservoirSummaryList().forEach(r => {
+        const k = map[r.key];
+        if (k && state[k]?.[idx]) state[k][idx].y2569 = Number(r.vol.toFixed(3));
+      });
+    }
+
+    function renderSidebar() {
+      document.getElementById('sidebar-nav').innerHTML = NAV_GROUPS.map(g => `
+        <div>
+          <div class="mb-1.5 px-2 text-[11px] font-bold uppercase tracking-wider text-[#ffd97d]">${g.title}</div>
+          <div class="space-y-0.5">
+            ${g.items.map(item => {
+              const active = state.activeSheet === item.id;
+              return `<button onclick="goSheet('${item.id}')" class="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-medium transition ${active ? 'bg-white text-[#0f3b66] font-bold shadow-sm' : 'text-blue-50 hover:bg-white/10'}">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[#c99a2e]' : 'bg-blue-300/60'}"></span>
+                <span class="truncate">${item.label}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleSidebar(force) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      const next = typeof force === 'boolean' ? force : sb.classList.contains('-translate-x-full');
+      sb.classList.toggle('-translate-x-full', !next);
+      bd.classList.toggle('hidden', !next);
+    }
+    function goSheet(id) { state.activeSheet = id; saveAllData(false); toggleSidebar(false); renderAll(); }
+    function changeWorkDate(val) {
+      state.workDate = val || '2026-12-18';
+      syncTodayToDailySheets(); saveAllData(false); renderAll();
+      showToast(`เปลี่ยนวันที่ทำงานเป็น ${fmtThaiDateFromISO(state.workDate)}`, '📅');
+    }
+    function findSheetMeta(id) {
+      for (const g of NAV_GROUPS) { const it = g.items.find(x => x.id === id); if (it) return { group: g.title, label: it.label }; }
+      return { group: '', label: id };
+    }
+
+    function renderAll() {
+      destroyCharts();
+      renderSidebar();
+      const meta = findSheetMeta(state.activeSheet);
+      const thaiDate = fmtThaiDateFromISO(state.workDate);
+      document.getElementById('page-title').textContent = meta.label;
+      document.getElementById('page-subtitle').textContent = meta.group;
+      document.getElementById('work-date').value = state.workDate;
+      document.getElementById('thai-date-badge').textContent = thaiDate;
+      document.getElementById('sidebar-date-label').textContent = thaiDate;
+      document.getElementById('sidebar-ver').textContent = APP_VERSION;
+      document.getElementById('print-sheet-title').textContent = `${meta.group} — ${meta.label}`;
+      document.getElementById('print-date-text').textContent = thaiDate;
+
+      const area = document.getElementById('content-area');
+      const id = state.activeSheet;
+      if (id === 'sb1') area.innerHTML = renderSB1();
+      else if (id === 'sb2_gate') area.innerHTML = renderSB2Gate();
+      else if (id === 'sb2_pump') area.innerHTML = renderSB2Pump();
+      else if (id === 'sb3') area.innerHTML = renderSB3();
+      else if (id === 'siyat') area.innerHTML = renderSiyat();
+      else if (id === 'pluang') area.innerHTML = renderPluang();
+      else if (id === 'water_input') area.innerHTML = renderWaterInput();
+      else if (id === 'water_mgmt2') { area.innerHTML = renderOverlaySheet('water_mgmt2', 'bg_water_mgmt2', 'จัดการน้ำ(2) — ภาพพื้นหลังและกล่องข้อความลอยผูกข้อมูลสด'); bindDraggableBadges('water_mgmt2'); }
+      else if (id === 'info') { area.innerHTML = renderOverlaySheet('info', 'bg_info', 'Info — รายงานสรุปสถานการณ์น้ำ พร้อมภาพพื้นหลังแผนที่'); bindDraggableBadges('info'); }
+      else if (id === 'info_sbp9') { area.innerHTML = renderOverlaySheet('info_sbp9', 'bg_info_sbp9', 'Info (ส่ง สชป.9) — รูปแบบรายงานสำหรับส่ง สชป.9'); bindDraggableBadges('info_sbp9'); }
+      else if (id === 'report') area.innerHTML = renderReportSheet();
+      else if (id === 'table_input2') area.innerHTML = renderTableInput2();
+      else if (id === 'summary') { area.innerHTML = renderSummarySheet(); bindDraggableBadges('summary'); initSummaryBarChart(); }
+      else if (id === 'all_charts') { area.innerHTML = renderAllChartsSheet(); initAllReservoirMiniCharts(); }
+      else if (id === 'data_2568') area.innerHTML = renderData2568();
+      else if (id === 'data_namchon2') area.innerHTML = renderDailyDataSheet('namchon2');
+      else if (id === 'send_ang2') { area.innerHTML = renderReservoirChartSheet('namchon2'); initSingleReservoirChart('namchon2'); }
+      else if (id === 'data_namchon16') area.innerHTML = renderDailyDataSheet('namchon16');
+      else if (id === 'send_ang16') { area.innerHTML = renderReservoirChartSheet('namchon16'); initSingleReservoirChart('namchon16'); }
+      else if (id === 'data_rabom') area.innerHTML = renderDailyDataSheet('rabom');
+      else if (id === 'send_rabom') { area.innerHTML = renderReservoirChartSheet('rabom'); initSingleReservoirChart('rabom'); }
+      else if (id === 'data_latkrathing') area.innerHTML = renderDailyDataSheet('latkrathing');
+      else if (id === 'send_krathing') { area.innerHTML = renderReservoirChartSheet('latkrathing'); initSingleReservoirChart('latkrathing'); }
+      else if (id === 'print_center') area.innerHTML = renderPrintCenter();
+      else if (id === 'history_backup') area.innerHTML = renderHistoryBackup();
+    }
+
+    // --- สบ.1 ---
+    function ensureSB1Meta() {
+      state.sb1_meta = state.sb1_meta || {};
+      const dt = state.sb1_active_date || state.sb1_baseline_date || '2026-12-17';
+      if (!state.sb1_meta[dt]) state.sb1_meta[dt] = { verifier: 'นางสาวพิศิษฎ์พร ผูกศิริ', verifierRole: 'หัวหน้าฝ่ายส่งน้ำและบำรุงรักษาที่ 1', status: state.sb1_confirm_status || 'ยืนยันข้อมูล', recordNote: '' };
+      return state.sb1_meta[dt];
+    }
+    function createSB1DateSnapshot() {
+      const target = document.getElementById('sb1-new-date')?.value || '2026-12-18';
+      const base = state.sb1_baseline_date || '2026-12-17';
+      const src = state.sb1_snapshots[state.sb1_active_date] || state.sb1_snapshots[base] || baselineSB1Default();
+      if (!state.sb1_snapshots[target]) state.sb1_snapshots[target] = JSON.parse(JSON.stringify(src));
+      state.sb1_active_date = target;
+      saveAllData(true, true); renderAll();
+    }
+    function deleteSB1DateSnapshot(dt) {
+      const base = state.sb1_baseline_date || '2026-12-17';
+      if (dt === base) return showToast('ไม่สามารถลบฐานตั้งต้นได้', '⚠️');
+      delete state.sb1_snapshots[dt];
+      if (state.sb1_meta) delete state.sb1_meta[dt];
+      state.sb1_active_date = base;
+      saveAllData(true); renderAll();
+    }
+    function updateSB1MetaField(field, val) { ensureSB1Meta()[field] = val; if (field === 'status') state.sb1_confirm_status = val; saveAllData(false); }
+    function updateSB1Cell(idx, field, val, isText = false) {
+      const rows = getSB1ActiveRows();
+      rows[idx][field] = isText ? val : (parseFloat(String(val ?? '').replace(/,/g, '')) || 0);
+      syncTodayToDailySheets(); saveAllData(false); renderAll();
+    }
+    function renderSB1() {
+      const base = state.sb1_baseline_date || '2026-12-17';
+      const active = state.sb1_active_date || base;
+      const rows = getSB1ActiveRows();
+      const meta = ensureSB1Meta();
+      const dates = Object.keys(state.sb1_snapshots || {}).sort();
+      const fmtPlus = v => (Number(v || 0) >= 0 ? '+ ' : '- ') + Math.abs(Number(v || 0)).toFixed(2);
+      let grandCap = 0, grandVol = 0, grandUse = 0;
+
+      const groupHtml = [1, 2, 3].map(g => {
+        const gRows = rows.map((r, idx) => ({ r, idx })).filter(x => Number(x.r.group) === g);
+        const cls = g === 1 ? 'group-peach' : g === 2 ? 'group-sky' : 'group-amber';
+        let gCap = 0, gVol = 0, gUse = 0;
+        const html = gRows.map(({ r, idx }, i) => {
+          gCap += +r.cap || 0; gVol += +r.vol || 0; gUse += +r.usable || 0;
+          const pct = +r.cap > 0 ? (+r.vol / +r.cap) * 100 : 0;
+          return `<tr class="${cls}">
+            <td class="tabular-nums">${escapeHtml(r.no)}</td>
+            <td class="sb1-name-cell">${i===0&&r.groupLabel?`<div class="font-bold text-[12px] underline">${escapeHtml(r.groupLabel)}</div>`:''}<input class="gov-in text-left font-medium" value="${escapeHtml(r.name)}" onchange="updateSB1Cell(${idx},'name',this.value,true)"/></td>
+            <td class="sb1-num-cell"><input class="gov-in gov-num-comma" value="${fmtPlus(r.crest)}" onchange="updateSB1Cell(${idx},'crest',this.value)"/></td>
+            <td class="sb1-num-cell"><input class="gov-in gov-num-comma" value="${Math.round(+r.cap||0).toLocaleString('en-US')}" onfocus="this.value=this.value.replace(/,/g,'')" onblur="updateSB1Cell(${idx},'cap',this.value)"/></td>
+            <td class="sb1-num-cell"><input class="gov-in gov-num-comma" value="${fmtPlus(r.level)}" onchange="updateSB1Cell(${idx},'level',this.value)"/></td>
+            <td class="sb1-num-cell"><input class="gov-in gov-num-comma" value="${Math.round(+r.vol||0).toLocaleString('en-US')}" onfocus="this.value=this.value.replace(/,/g,'')" onblur="updateSB1Cell(${idx},'vol',this.value)"/></td>
+            <td class="sb1-num-cell"><input class="gov-in gov-num-comma" value="${Math.round(+r.usable||0).toLocaleString('en-US')}" onfocus="this.value=this.value.replace(/,/g,'')" onblur="updateSB1Cell(${idx},'usable',this.value)"/></td>
+            <td class="sb1-num-cell font-bold">${fmtNum(pct)}</td>
+            <td><input class="gov-in text-center" value="${r.rain?fmtNum(r.rain):'-'}" onchange="updateSB1Cell(${idx},'rain',this.value)"/></td>
+            <td><input class="gov-in text-center" value="${r.release?fmtNum(r.release):'-'}" onchange="updateSB1Cell(${idx},'release',this.value)"/></td>
+            <td><input class="gov-in text-center" value="${r.inflow?fmtNum(r.inflow):'-'}" onchange="updateSB1Cell(${idx},'inflow',this.value)"/></td>
+            <td><input class="gov-in text-center" value="${r.spillway?fmtNum(r.spillway):'-'}" onchange="updateSB1Cell(${idx},'spillway',this.value)"/></td>
+            <td><input class="gov-in text-left" value="${escapeHtml(r.note||'')}" onchange="updateSB1Cell(${idx},'note',this.value,true)"/></td>
+          </tr>`;
+        }).join('');
+        grandCap += gCap; grandVol += gVol; grandUse += gUse;
+        return html + `<tr class="${cls} subtotal"><td></td><td class="font-bold">รวม</td><td></td><td class="sb1-num-cell">${Math.round(gCap).toLocaleString('en-US')}</td><td></td><td class="sb1-num-cell">${Math.round(gVol).toLocaleString('en-US')}</td><td class="sb1-num-cell">${Math.round(gUse).toLocaleString('en-US')}</td><td class="sb1-num-cell">${fmtNum(gCap?gVol/gCap*100:0)}</td><td colspan="4">-</td><td></td></tr>`;
+      }).join('');
+
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 border border-slate-200">
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="state.sb1_active_date=this.value;saveAllData(false);renderAll();" class="rounded-lg border px-2.5 py-1 text-xs font-semibold">
+              ${dates.map(dt => `<option value="${dt}" ${dt===active?'selected':''}>${fmtThaiDateFromISO(dt)}</option>`).join('')}
+            </select>
+            <input id="sb1-new-date" type="date" value="${state.workDate}" class="rounded-lg border px-2 py-1 text-xs" />
+            <button onclick="createSB1DateSnapshot()" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">➕ เพิ่ม/บันทึกวันที่ใหม่</button>
+            ${active!==base?`<button onclick="deleteSB1DateSnapshot('${active}')" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">🗑️ ลบวันที่นี้</button>`:''}
+          </div>
+          <button onclick="state.sb1_snapshots[base]=baselineSB1Default();state.sb1_active_date=base;saveAllData(false);renderAll();" class="rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold">↩️ คืนค่าฐาน</button>
+        </div>
+        <div class="text-center text-sm font-bold">รายงานสภาพน้ำในอ่างเก็บน้ำประจำวันที่ <span class="text-[#c00000]">${fmtThaiDateFromISO(active)}</span></div>
+        <div class="overflow-x-auto"><table class="gov-table"><thead><tr><th class="gov-col">ลำดับ</th><th class="gov-col">ชื่ออ่างเก็บน้ำ</th><th class="gov-col">ระดับเก็บกัก</th><th class="gov-col">ความจุ</th><th class="gov-col">ระดับปัจจุบัน</th><th class="gov-col">ปริมาณน้ำ</th><th class="gov-col">ใช้การ</th><th class="gov-col">%</th><th class="gov-col">ฝน</th><th class="gov-col">ระบาย</th><th class="gov-col">Inflow</th><th class="gov-col">Spillway</th><th class="gov-col">หมายเหตุ</th></tr></thead><tbody>${groupHtml}<tr class="grand-total"><td></td><td>รวม</td><td></td><td class="sb1-num-cell">${Math.round(grandCap).toLocaleString('en-US')}</td><td></td><td class="sb1-num-cell">${Math.round(grandVol).toLocaleString('en-US')}</td><td class="sb1-num-cell">${Math.round(grandUse).toLocaleString('en-US')}</td><td class="sb1-num-cell">${fmtNum(grandCap?grandVol/grandCap*100:0)}</td><td colspan="4">-</td><td></td></tr></tbody></table></div>
+        <div class="sb1-sign-box"><div class="sb1-sign-header">ผู้ตรวจสอบข้อมูลและยืนยันข้อมูล</div><div class="sb1-sign-row"><div class="sb1-sign-col"><input class="sb1-sign-line" value="${escapeHtml(meta.verifier)}" onchange="updateSB1MetaField('verifier',this.value)"/><input class="sb1-sign-role" value="${escapeHtml(meta.verifierRole)}" onchange="updateSB1MetaField('verifierRole',this.value)"/></div><input class="sb1-sign-line-right" value="${escapeHtml(meta.status)}" onchange="updateSB1MetaField('status',this.value)"/></div></div>
+      </div>`;
+    }
+
+    // --- สบ.2 (ประตูระบายน้ำ) ---
+    function getSB2GateActiveRows() {
+      const base = state.sb2_gate_baseline_date || '2026-12-17';
+      const active = state.sb2_gate_active_date || base;
+      state.sb2_gate_snapshots = state.sb2_gate_snapshots || {};
+      if (!state.sb2_gate_snapshots[base]) state.sb2_gate_snapshots[base] = baselineSB2GateDefault();
+      if (!state.sb2_gate_snapshots[active]) state.sb2_gate_snapshots[active] = JSON.parse(JSON.stringify(state.sb2_gate_snapshots[base]));
+      return state.sb2_gate_snapshots[active];
+    }
+    function calcGateFlowM3PerDay(liftCm, hours, gates = 1) {
+      const h = parseFloat(hours) || 0, cm = parseFloat(liftCm) || 0, n = Math.max(1, parseInt(gates, 10) || 1);
+      return (h <= 0 || cm <= 0) ? 0 : Math.round(((cm / 100) * 3.82) * n * h * 3600);
+    }
+    function updateSB2GateCell(idx, field, val, isText = false) {
+      const rows = getSB2GateActiveRows();
+      rows[idx][field] = isText ? val : (parseFloat(String(val ?? '').replace(/,/g, '')) || 0);
+      if (sb2GateAutoCalc && !isText) {
+        if (field === 'inLiftCm' || field === 'inHours') rows[idx].inVol = calcGateFlowM3PerDay(rows[idx].inLiftCm, rows[idx].inHours);
+        if (field === 'outLiftCm' || field === 'outHours') rows[idx].outVol = calcGateFlowM3PerDay(rows[idx].outLiftCm, rows[idx].outHours);
+      }
+      saveAllData(false); renderAll();
+    }
+    function addSB2GateRow() {
+      const rows = getSB2GateActiveRows();
+      rows.push({ no: rows.length + 1, name: `ปตร.แห่งที่ ${rows.length + 1}`, prevUp: 0, prevDownTime: '', prevDown: 0, curUp: 0, curDown: 0, crest: 0, rain: 0, rainHighlight: false, pumpTime: '', pumpCount: 0, pumpVol: 0, gateTime: '', inFloatLabel: 'ยกลอย', inFloatHours: 0, inFloatVol: 0, inHours: 0, inVol: 0, inLiftCm: 0, outFloatLabel: 'ยกลอย', outFloatHours: 0, outFloatVol: 0, outHours: 0, outVol: 0, outLiftCm: 0, note: '' });
+      saveAllData(false); renderAll();
+    }
+    function delSB2GateRow(idx) {
+      const rows = getSB2GateActiveRows();
+      if (rows.length <= 1) return;
+      rows.splice(idx, 1); rows.forEach((r, i) => r.no = i + 1);
+      saveAllData(false); renderAll();
+    }
+    function renderSB2Gate() {
+      const rows = getSB2GateActiveRows();
+      const q = sb2GateFilterText.trim().toLowerCase();
+      const filtered = rows.map((r, i) => ({ r, i })).filter(({ r }) => !q || String(r.name).toLowerCase().includes(q) || String(r.note).toLowerCase().includes(q));
+      let sumRain = 0, sumIn = 0, sumOut = 0;
+      const bodyHtml = filtered.map(({ r, i }) => {
+        sumRain += +r.rain || 0;
+        sumIn += (+r.inVol || 0) + (+r.inFloatVol || 0);
+        sumOut += (+r.outVol || 0) + (+r.outFloatVol || 0);
+        return `<tr>
+          <td rowspan="2">${r.no}</td>
+          <td rowspan="2" class="left sb2-name-cell"><input class="sb2-in text-left font-semibold" value="${escapeHtml(r.name)}" onchange="updateSB2GateCell(${i},'name',this.value,true)"/></td>
+          <td rowspan="2"><input type="number" step="0.01" class="sb2-in" value="${(+r.prevUp||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'prevUp',this.value)"/></td>
+          <td rowspan="2"><input type="number" step="0.01" class="sb2-in" value="${(+r.prevDown||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'prevDown',this.value)"/></td>
+          <td rowspan="2"><input type="number" step="0.01" class="sb2-in" value="${(+r.curUp||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'curUp',this.value)"/></td>
+          <td rowspan="2"><input type="number" step="0.01" class="sb2-in" value="${(+r.curDown||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'curDown',this.value)"/></td>
+          <td rowspan="2"><input type="number" step="0.01" class="sb2-in" value="${(+r.crest||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'crest',this.value)"/></td>
+          <td rowspan="2" class="${r.rainHighlight?'rain-hl':''}"><input type="number" step="0.01" class="sb2-in" value="${(+r.rain||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'rain',this.value)"/></td>
+          <td rowspan="2"><input class="sb2-in center" value="${escapeHtml(r.pumpTime||'')}" onchange="updateSB2GateCell(${i},'pumpTime',this.value,true)"/></td>
+          <td rowspan="2"><input type="number" class="sb2-in" value="${+r.pumpCount||0}" onchange="updateSB2GateCell(${i},'pumpCount',this.value)"/></td>
+          <td rowspan="2"><input type="number" class="sb2-in" value="${+r.pumpVol||0}" onchange="updateSB2GateCell(${i},'pumpVol',this.value)"/></td>
+          <td rowspan="2" class="sb2-gate-time-cell"><input class="sb2-in center gate-time" value="${escapeHtml(r.gateTime||'')}" onchange="updateSB2GateCell(${i},'gateTime',this.value,true)"/></td>
+          <td class="left"><input class="sb2-in text-left" value="${escapeHtml(r.inFloatLabel)}" onchange="updateSB2GateCell(${i},'inFloatLabel',this.value,true)"/></td>
+          <td><input type="number" step="0.01" class="sb2-in" value="${(+r.inFloatHours||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'inFloatHours',this.value)"/></td>
+          <td><input type="number" class="sb2-in" value="${+r.inFloatVol||0}" onchange="updateSB2GateCell(${i},'inFloatVol',this.value)"/></td>
+          <td class="left"><input class="sb2-in text-left" value="${escapeHtml(r.outFloatLabel)}" onchange="updateSB2GateCell(${i},'outFloatLabel',this.value,true)"/></td>
+          <td><input type="number" step="0.01" class="sb2-in" value="${(+r.outFloatHours||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'outFloatHours',this.value)"/></td>
+          <td><input type="number" class="sb2-in" value="${+r.outFloatVol||0}" onchange="updateSB2GateCell(${i},'outFloatVol',this.value)"/></td>
+          <td rowspan="2" class="left"><div class="flex items-center gap-1"><input class="sb2-in text-left flex-1" value="${escapeHtml(r.note||'')}" onchange="updateSB2GateCell(${i},'note',this.value,true)"/><button onclick="delSB2GateRow(${i})" class="no-print text-rose-600 text-xs">✕</button></div></td>
+        </tr>
+        <tr>
+          <td class="left">ยก(ซม.) <input type="number" step="0.01" class="sb2-in inline w-14" value="${fmtCm(r.inLiftCm)}" onchange="updateSB2GateCell(${i},'inLiftCm',this.value)"/></td>
+          <td><input type="number" step="0.01" class="sb2-in" value="${(+r.inHours||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'inHours',this.value)"/></td>
+          <td><input type="number" class="sb2-in" value="${+r.inVol||0}" onchange="updateSB2GateCell(${i},'inVol',this.value)"/></td>
+          <td class="left">ยก(ซม.) <input type="number" step="0.01" class="sb2-in inline w-14" value="${fmtCm(r.outLiftCm)}" onchange="updateSB2GateCell(${i},'outLiftCm',this.value)"/></td>
+          <td><input type="number" step="0.01" class="sb2-in" value="${(+r.outHours||0).toFixed(2)}" onchange="updateSB2GateCell(${i},'outHours',this.value)"/></td>
+          <td><input type="number" class="sb2-in" value="${+r.outVol||0}" onchange="updateSB2GateCell(${i},'outVol',this.value)"/></td>
+        </tr>`;
+      }).join('');
+
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="no-print flex flex-wrap justify-between gap-2">
+          <input value="${escapeHtml(sb2GateFilterText)}" oninput="sb2GateFilterText=this.value;renderAll();" placeholder="🔍 ค้นหา ปตร...." class="rounded-lg border px-2.5 py-1.5 text-xs" />
+          <div class="flex gap-2">
+            <label class="flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer"><input type="checkbox" ${sb2GateAutoCalc?'checked':''} onchange="sb2GateAutoCalc=this.checked"/>คำนวณอัตโนมัติ</label>
+            <button onclick="addSB2GateRow()" class="rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white">➕ เพิ่ม ปตร.</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto"><table class="sb2-table"><thead><tr><th colspan="19" class="sb2-top">ฝ่ายส่งน้ำฯที่ 2 รายงานระดับน้ำและเปิดบานระบายน้ำ</th></tr><tr><th rowspan="2" class="sb2-col">ที่</th><th rowspan="2" class="sb2-col">อาคาร</th><th colspan="2" class="sb2-col">วันก่อน</th><th colspan="2" class="sb2-col">วันนี้ 06.30</th><th rowspan="2" class="sb2-col">เก็บกัก</th><th rowspan="2" class="sb2-col">ฝน</th><th colspan="3" class="sb2-col">สูบน้ำ</th><th rowspan="2" class="sb2-col sb2-gate-time-col">เวลาเปิด-ปิด</th><th colspan="3" class="sb2-col">ไหลเข้า</th><th colspan="3" class="sb2-col">ไหลออก</th><th rowspan="2" class="sb2-col">หมายเหตุ</th></tr><tr><th class="sb2-col">เหนือ</th><th class="sb2-col">ท้าย</th><th class="sb2-col">เหนือ</th><th class="sb2-col">ท้าย</th><th class="sb2-col">เวลา</th><th class="sb2-col">เครื่อง</th><th class="sb2-col">ปริมาณ</th><th class="sb2-col">บาน</th><th class="sb2-col">ชม.</th><th class="sb2-col">ลบ.ม.</th><th class="sb2-col">บาน</th><th class="sb2-col">ชม.</th><th class="sb2-col">ลบ.ม.</th></tr></thead><tbody>${bodyHtml}<tr class="sb2-total"><td colspan="7" class="right">รวม</td><td>${fmtNum(sumRain)}</td><td colspan="7"></td><td class="right">${Math.round(sumIn).toLocaleString('en-US')}</td><td colspan="2"></td><td class="right">${Math.round(sumOut).toLocaleString('en-US')}</td><td></td></tr></tbody></table></div>
+      </div>`;
+    }
+
+    // --- สบ.2 (เครื่องสูบน้ำ) & สบ.3 ---
+    function getSB2PumpActiveRows() {
+      const base = state.sb2_pump_baseline_date || '2026-12-17';
+      const active = state.sb2_pump_active_date || base;
+      state.sb2_pump_snapshots = state.sb2_pump_snapshots || {};
+      if (!state.sb2_pump_snapshots[base]) state.sb2_pump_snapshots[base] = baselineSB2PumpDefault();
+      if (!state.sb2_pump_snapshots[active]) state.sb2_pump_snapshots[active] = JSON.parse(JSON.stringify(state.sb2_pump_snapshots[base]));
+      return state.sb2_pump_snapshots[active];
+    }
+    function updateSB2PumpLineCell(idx, li, field, val, isText = false) {
+      const line = getSB2PumpActiveRows()[idx]?.lines?.[li];
+      if (!line) return;
+      line[field] = isText ? val : (parseFloat(String(val ?? '').replace(/,/g, '')) || 0);
+      saveAllData(false); renderAll();
+    }
+    function renderSB2Pump() {
+      const rows = getSB2PumpActiveRows();
+      let sumIn = 0, sumOut = 0;
+      const body = rows.map((r, i) => {
+        const lineHtml = (l, li) => {
+          sumIn += +l.inVol || 0; sumOut += +l.outVol || 0;
+          return `<td><input class="sb2-in center" value="${escapeHtml(l.time)}" onchange="updateSB2PumpLineCell(${i},${li},'time',this.value,true)"/></td>
+            <td><input type="number" class="sb2-in" value="${+l.inPipes||0}" onchange="updateSB2PumpLineCell(${i},${li},'inPipes',this.value)"/></td>
+            <td><input type="number" step="0.01" class="sb2-in" value="${(+l.inHours||0).toFixed(2)}" onchange="updateSB2PumpLineCell(${i},${li},'inHours',this.value)"/></td>
+            <td><input type="number" class="sb2-in" value="${+l.inVol||0}" onchange="updateSB2PumpLineCell(${i},${li},'inVol',this.value)"/></td>
+            <td><input type="number" class="sb2-in" value="${+l.outPipes||0}" onchange="updateSB2PumpLineCell(${i},${li},'outPipes',this.value)"/></td>
+            <td><input type="number" step="0.01" class="sb2-in" value="${(+l.outHours||0).toFixed(2)}" onchange="updateSB2PumpLineCell(${i},${li},'outHours',this.value)"/></td>
+            <td><input type="number" class="sb2-in" value="${+l.outVol||0}" onchange="updateSB2PumpLineCell(${i},${li},'outVol',this.value)"/></td>
+            <td><input class="sb2-in text-left" value="${escapeHtml(l.note)}" onchange="updateSB2PumpLineCell(${i},${li},'note',this.value,true)"/></td>`;
+        };
+        return `<tr><td rowspan="2">${r.no}</td><td rowspan="2" class="sb2-building-cell"><textarea rows="2" class="sb2-building-in" onchange="getSB2PumpActiveRows()[${i}].building=this.value;saveAllData(false);">${escapeHtml(r.building)}</textarea></td>${lineHtml(r.lines[0],0)}</tr><tr>${lineHtml(r.lines[1],1)}</tr>`;
+      }).join('');
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 overflow-x-auto"><table class="sb2-table sb2-pump-table"><thead><tr><th colspan="10" class="sb2-top">ฝ่ายส่งน้ำฯที่ 2 รายงานเครื่องสูบน้ำ</th></tr><tr><th rowspan="2" class="sb2-col">ที่</th><th rowspan="2" class="sb2-col">อาคารท่อสูบน้ำ</th><th rowspan="2" class="sb2-col">เวลา</th><th colspan="3" class="sb2-col">สูบเข้า</th><th colspan="3" class="sb2-col">สูบออก</th><th rowspan="2" class="sb2-col">หมายเหตุ</th></tr><tr><th class="sb2-col">ท่อ</th><th class="sb2-col">ชม.</th><th class="sb2-col">ลบ.ม.</th><th class="sb2-col">ท่อ</th><th class="sb2-col">ชม.</th><th class="sb2-col">ลบ.ม.</th></tr></thead><tbody>${body}<tr class="sb2-total"><td colspan="5" class="right">รวม</td><td>${Math.round(sumIn).toLocaleString('en-US')}</td><td colspan="2"></td><td>${Math.round(sumOut).toLocaleString('en-US')}</td><td></td></tr></tbody></table></div>`;
+    }
+
+    function getSB3ActiveData() {
+      const base = state.sb3_baseline_date || '2026-12-17';
+      const active = state.sb3_active_date || base;
+      state.sb3_snapshots = state.sb3_snapshots || {};
+      if (!state.sb3_snapshots[base]) state.sb3_snapshots[base] = baselineSB3Default();
+      if (!state.sb3_snapshots[active]) state.sb3_snapshots[active] = JSON.parse(JSON.stringify(state.sb3_snapshots[base]));
+      return state.sb3_snapshots[active];
+    }
+    function updateSB3Field(path, val) {
+      const d = getSB3ActiveData(), p = path.split('.');
+      let cur = d; for (let i = 0; i < p.length - 1; i++) cur = cur[p[i]];
+      cur[p[p.length - 1]] = val; saveAllData(false);
+    }
+    function renderSB3() {
+      const d = getSB3ActiveData();
+      const inp = (path, cls = '') => `<input class="radio-in ${cls}" value="${escapeHtml(path.split('.').reduce((o,k)=>o?.[k]??'', d))}" onchange="updateSB3Field('${path}',this.value)"/>`;
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 overflow-x-auto"><table class="radio-table"><thead><tr><th colspan="6" class="radio-top">แบบวิทยุโทรสาร (สบ.3)</th></tr></thead><tbody>
+        <tr><td class="font-bold">จ่าหน้า</td><td colspan="2">${inp('addressee')}</td><td class="center font-bold text-[#c00000]">${inp('reportDateThai','center')}</td><td colspan="2" class="center">${inp('refDate','center')}</td></tr>
+        <tr class="radio-sec"><td colspan="2">อ่างฯ คลองระบม</td><td>ระดับ (ม.)</td><td>${inp('rabom.level','right')}</td><td>ปริมาตร (ลบ.ม.)</td><td>${inp('rabom.vol','right')}</td></tr>
+        <tr class="radio-total"><td colspan="3">รวมระบาย/วัน (ลบ.ม.)</td><td colspan="3">${inp('rabom.totalDay','right')}</td></tr>
+        <tr class="radio-sec"><td colspan="2">อ่างฯ ลาดกระทิง</td><td>ระดับ (ม.)</td><td>${inp('latkrathing.level','right')}</td><td>ปริมาตร (ลบ.ม.)</td><td>${inp('latkrathing.vol','right')}</td></tr>
+        <tr><td>ผู้รายงาน</td><td>${inp('signer')}</td><td>ผู้ตรวจสอบ</td><td>${inp('verifier')}</td><td>ตำแหน่ง</td><td>${inp('verifierRole')}</td></tr>
+      </tbody></table></div>`;
+    }
+
+    // --- คลองสียัด & พลวง ---
+    function renderSiyat() {
+      const r = state.siyat[0];
+      const pct = r.cap > 0 ? (r.vol / r.cap) * 100 : 0;
+      const img = state.images.siyat_chart_img || '';
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-base font-bold text-[#0f3b66]">${escapeHtml(r.name)}</h2><label class="no-print cursor-pointer rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white">🖼️ อัปโหลดกราฟ<input type="file" accept="image/*" onchange="uploadImageAsset(event,'siyat_chart_img')" class="hidden"/></label></div>
+        <div class="grid gap-3 sm:grid-cols-4 text-sm">
+          <label class="rounded-xl border p-3"><span class="text-xs text-slate-500">ความจุ</span><input type="number" step="0.01" class="mt-1 w-full font-bold outline-none" value="${r.cap}" onchange="state.siyat[0].cap=+this.value||0;saveAllData(false);renderAll();"/></label>
+          <label class="rounded-xl border p-3"><span class="text-xs text-slate-500">ปริมาณปัจจุบัน</span><input type="number" step="0.01" class="mt-1 w-full font-bold outline-none" value="${r.vol}" onchange="state.siyat[0].vol=+this.value||0;saveAllData(false);renderAll();"/></label>
+          <div class="rounded-xl border p-3"><span class="text-xs text-slate-500">เปอร์เซ็นต์</span><div class="mt-1 text-lg font-bold" style="color:${percentColor(pct)}">${fmtNum(pct)}%</div></div>
+          <label class="rounded-xl border p-3"><span class="text-xs text-slate-500">หมายเหตุ</span><input class="mt-1 w-full outline-none" value="${escapeHtml(r.note)}" onchange="state.siyat[0].note=this.value;saveAllData(false);"/></label>
+        </div>
+        ${img ? `<img src="${img}" class="max-h-80 rounded-xl border object-contain mx-auto" alt="กราฟคลองสียัด"/>` : ''}
+      </div>`;
+    }
+
+    function renderPluang() {
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center"><h2 class="text-base font-bold text-[#0f3b66]">พลวง - พระองค์ - กรอกเคียน</h2><button onclick="state.pluang.push({agency:'ใหม่',cap:10,vol:5,level:0,inflow:0,outflow:0});saveAllData(false);renderAll();" class="no-print rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white">➕ เพิ่มแถว</button></div>
+        <table class="w-full border-collapse text-sm"><thead><tr class="bg-[#0f3b66] text-white text-xs"><th class="p-2 text-left">หน่วยงาน</th><th class="p-2 text-right">ความจุ</th><th class="p-2 text-right">ปริมาณ</th><th class="p-2 text-right">%</th><th class="no-print p-2">ลบ</th></tr></thead><tbody>${state.pluang.map((r, i) => {
+          const pct = r.cap > 0 ? (r.vol / r.cap) * 100 : 0;
+          return `<tr><td class="border p-1"><input class="w-full p-1" value="${escapeHtml(r.agency)}" onchange="state.pluang[${i}].agency=this.value;saveAllData(false);"/></td><td class="border p-1"><input type="number" step="0.01" class="w-full p-1 text-right" value="${r.cap}" onchange="state.pluang[${i}].cap=+this.value||0;saveAllData(false);renderAll();"/></td><td class="border p-1"><input type="number" step="0.01" class="w-full p-1 text-right" value="${r.vol}" onchange="state.pluang[${i}].vol=+this.value||0;saveAllData(false);renderAll();"/></td><td class="border p-2 text-right font-bold" style="color:${percentColor(pct)}">${fmtNum(pct)}%</td><td class="no-print border p-1 text-center"><button onclick="state.pluang.splice(${i},1);saveAllData(false);renderAll();" class="text-rose-600 text-xs">✕</button></td></tr>`;
+        }).join('')}</tbody></table>
+      </div>`;
+    }
+
+    // --- หมวดที่ 2 ---
+    function renderWaterInput() {
+      const wi = state.water_input;
+      return `<div class="print-card rounded-2xl bg-white p-5 shadow-sm border border-slate-200 space-y-4">
+        <h2 class="text-base font-bold text-[#0f3b66]">กรอกข้อมูลจัดการน้ำ</h2>
+        <div class="grid gap-3 md:grid-cols-2 text-sm">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">ผู้รายงาน</label><input class="w-full rounded-lg border p-2" value="${escapeHtml(wi.reporter)}" onchange="state.water_input.reporter=this.value;saveAllData(false)"/></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">ผู้บังคับบัญชา</label><input class="w-full rounded-lg border p-2" value="${escapeHtml(wi.director)}" onchange="state.water_input.director=this.value;saveAllData(false)"/></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">สภาพอากาศ</label><input class="w-full rounded-lg border p-2" value="${escapeHtml(wi.weather)}" onchange="state.water_input.weather=this.value;saveAllData(false)"/></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">ฝนเฉลี่ย (มม.)</label><input type="number" step="0.01" class="w-full rounded-lg border p-2" value="${wi.rainfallMm}" onchange="state.water_input.rainfallMm=+this.value||0;saveAllData(false)"/></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุ</label><textarea rows="3" class="w-full rounded-lg border p-2 text-sm" onchange="state.water_input.remark=this.value;saveAllData(false)">${escapeHtml(wi.remark)}</textarea></div>
+      </div>`;
+    }
+
+    function buildOverlayBadgesHTML(stageKey) {
+      const list = getReservoirSummaryList();
+      return (state.badgePos[stageKey] || []).map(p => {
+        const r = list.find(x => x.key === p.id);
+        if (!r) return '';
+        return `<div class="overlay-badge rounded-xl border border-white/80 bg-white/95 px-3 py-2 min-w-[155px]" data-stage="${stageKey}" data-badge-id="${p.id}" style="left:${p.x}%;top:${p.y}%;">
+          <div class="flex justify-between text-xs font-bold text-[#0f3b66]"><span>${r.name}</span><span class="rounded px-1.5 py-0.5 text-[10px] text-white" style="background:${percentColor(r.pct)}">${fmtNum(r.pct)}%</span></div>
+          <div class="text-[11px] tabular-nums">ปัจจุบัน ${fmtNum(r.vol)} ล้าน ลบ.ม.</div>
+        </div>`;
+      }).join('');
+    }
+    function renderOverlaySheet(stageKey, imgKey, title) {
+      const bg = state.images[imgKey];
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="text-base font-bold text-[#0f3b66]">${title}</h2>
+          <div class="no-print flex gap-2">
+            <label class="cursor-pointer rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white">🖼️ อัปโหลดภาพ<input type="file" accept="image/*" onchange="uploadImageAsset(event,'${imgKey}')" class="hidden"/></label>
+            ${bg?`<button onclick="state.images['${imgKey}']='';saveAllData(false);renderAll();" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">ลบรูป</button>`:''}
+            <button onclick="state.badgePos['${stageKey}']=JSON.parse(JSON.stringify(DEFAULT_BADGE_POS['${stageKey}']||[]));saveAllData(false);renderAll();" class="rounded-lg border px-2.5 py-1.5 text-xs font-semibold">รีเซ็ตตำแหน่ง</button>
+          </div>
+        </div>
+        <div id="stage-${stageKey}" class="overlay-stage" style="${bg?`background-image:url('${bg}')`:''}">${buildOverlayBadgesHTML(stageKey)}</div>
+      </div>`;
+    }
+
+    function renderReportSheet() {
+      const list = getReservoirSummaryList(), wi = state.water_input;
+      return `<div class="print-card rounded-2xl bg-white p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="border-b pb-3"><h2 class="text-lg font-bold text-[#0f3b66]">รายงานสถานการณ์น้ำ โครงการชลประทานฉะเชิงเทรา</h2><p class="text-xs text-slate-600">วันที่ ${fmtThaiDateFromISO(state.workDate)} | อากาศ: ${escapeHtml(wi.weather)} | ฝน: ${fmtNum(wi.rainfallMm)} มม.</p></div>
+        <table class="w-full border-collapse text-sm"><thead><tr class="bg-[#0f3b66] text-white"><th class="border p-2 text-left">อ่างเก็บน้ำ</th><th class="border p-2 text-right">ความจุ</th><th class="border p-2 text-right">ปัจจุบัน</th><th class="border p-2 text-right">%</th></tr></thead><tbody>${list.map(r=>`<tr><td class="border p-2">${r.name}</td><td class="border p-2 text-right tabular-nums">${fmtNum(r.cap)}</td><td class="border p-2 text-right tabular-nums font-bold">${fmtNum(r.vol)}</td><td class="border p-2 text-right tabular-nums font-bold" style="color:${percentColor(r.pct)}">${fmtNum(r.pct)}%</td></tr>`).join('')}</tbody></table>
+        <div class="rounded-xl bg-slate-50 border p-3 text-sm"><strong>หมายเหตุ:</strong> ${escapeHtml(wi.remark)}</div>
+        <div class="grid grid-cols-2 gap-6 pt-4 text-center text-sm">
+          ${[['sig_reporter','ผู้รายงาน',wi.reporter],['sig_director','ผู้บังคับบัญชา',wi.director]].map(([k,lbl,name])=>`<div class="space-y-2"><div class="h-20 flex items-center justify-center border border-dashed rounded-lg bg-white">${state.images[k]?`<img src="${state.images[k]}" class="max-h-16 object-contain"/>`:`<span class="text-xs text-slate-400">ลายเซ็น${lbl}</span>`}</div><label class="no-print inline-block cursor-pointer rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-[#0f3b66]">🖼️ อัปโหลด<input type="file" accept="image/*" onchange="uploadImageAsset(event,'${k}')" class="hidden"/></label><div class="font-semibold">${escapeHtml(name)}</div></div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    function deleteTableInput2Row(i) {
+      if (state.table_input2.length <= 1) return showToast('ต้องมีพื้นที่อย่างน้อย 1 แถว', '⚠️');
+      state.table_input2.splice(i, 1);
+      saveAllData(false); renderAll();
+      showToast('ลบแถวพื้นที่แล้ว', '🗑️');
+    }
+    function renderTableInput2() {
+      let sumTarget = 0, sumPlanted = 0, sumDemand = 0;
+      const rowsHtml = state.table_input2.map((r, i) => {
+        const target = +r.targetRai || 0, planted = +r.plantedRai || 0, demand = +r.waterDemand || 0;
+        sumTarget += target; sumPlanted += planted; sumDemand += demand;
+        const pct = target > 0 ? (planted / target) * 100 : 0;
+        return `<tr>
+          <td class="border p-1"><input class="w-full p-1" value="${escapeHtml(r.area)}" onchange="state.table_input2[${i}].area=this.value;saveAllData(false);"/></td>
+          <td class="border p-1"><input type="number" class="w-full p-1 text-right" value="${target}" onchange="state.table_input2[${i}].targetRai=+this.value||0;saveAllData(false);renderAll();"/></td>
+          <td class="border p-1"><input type="number" class="w-full p-1 text-right" value="${planted}" onchange="state.table_input2[${i}].plantedRai=+this.value||0;saveAllData(false);renderAll();"/></td>
+          <td class="border p-2 text-right font-bold text-[#0f3b66]">${fmtNum(pct)}%</td>
+          <td class="border p-1"><input type="number" step="0.01" class="w-full p-1 text-right" value="${demand}" onchange="state.table_input2[${i}].waterDemand=+this.value||0;saveAllData(false);"/></td>
+          <td class="border p-1"><input class="w-full p-1" value="${escapeHtml(r.note)}" onchange="state.table_input2[${i}].note=this.value;saveAllData(false);"/></td>
+          <td class="no-print border p-1 text-center"><button onclick="deleteTableInput2Row(${i})" class="rounded bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">ลบ</button></td>
+        </tr>`;
+      }).join('');
+      const totalPct = sumTarget > 0 ? (sumPlanted / sumTarget) * 100 : 0;
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center"><h2 class="text-base font-bold text-[#0f3b66]">ตารางกรอกข้อมูล (2) — จัดการพื้นที่</h2><button onclick="state.table_input2.push({area:'พื้นที่ใหม่',targetRai:0,plantedRai:0,waterDemand:0,note:''});saveAllData(false);renderAll();" class="no-print rounded-lg bg-[#0f3b66] px-3 py-1.5 text-xs font-semibold text-white">➕ เพิ่มพื้นที่</button></div>
+        <div class="overflow-x-auto"><table class="w-full border-collapse text-sm"><thead><tr class="bg-[#0f3b66] text-white text-xs"><th class="p-2 text-left">พื้นที่</th><th class="p-2 text-right">แผน (ไร่)</th><th class="p-2 text-right">ผล (ไร่)</th><th class="p-2 text-right">%</th><th class="p-2 text-right">ความต้องการน้ำ</th><th class="p-2 text-left">หมายเหตุ</th><th class="no-print p-2 text-center">จัดการ</th></tr></thead><tbody>${rowsHtml}<tr class="bg-slate-100 font-bold"><td class="border p-2">รวมทั้งหมด</td><td class="border p-2 text-right tabular-nums">${sumTarget.toLocaleString('th-TH')}</td><td class="border p-2 text-right tabular-nums">${sumPlanted.toLocaleString('th-TH')}</td><td class="border p-2 text-right tabular-nums text-[#0f3b66]">${fmtNum(totalPct)}%</td><td class="border p-2 text-right tabular-nums">${fmtNum(sumDemand)}</td><td class="border p-2"></td><td class="no-print border p-2"></td></tr></tbody></table></div>
+      </div>`;
+    }
+
+    function renderSummarySheet() {
+      return `<div class="space-y-4"><div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200"><h2 class="text-base font-bold text-[#0f3b66] mb-2">สรุปเปอร์เซ็นต์ปริมาณน้ำ</h2><div class="relative h-72 w-full"><canvas id="summary-bar-chart"></canvas></div></div>${renderOverlaySheet('summary','bg_summary','สรุป — วางกล่องข้อความ')}</div>`;
+    }
+    function renderAllChartsSheet() {
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200"><h2 class="text-base font-bold text-[#0f3b66] mb-3">รวมกราฟอ่าง (2566–2569)</h2><div class="grid gap-4 md:grid-cols-2">${Object.keys(RESERVOIR_META).map(k=>`<div class="rounded-xl border p-3"><div class="text-sm font-bold text-[#0f3b66] mb-2">${RESERVOIR_META[k].name}</div><div class="relative h-56"><canvas id="mini-chart-${k}"></canvas></div></div>`).join('')}</div></div>`;
+    }
+    function renderData2568() {
+      const q = data2568Filter.trim().toLowerCase();
+      const rows = state.data_2568.filter(r => !q || r.date.toLowerCase().includes(q));
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center"><h2 class="text-base font-bold text-[#0f3b66]">Data 2568</h2><input value="${escapeHtml(data2568Filter)}" oninput="data2568Filter=this.value;renderAll();" placeholder="ค้นหาวันที่..." class="rounded-lg border px-2.5 py-1 text-xs"/></div>
+        <div class="max-h-[460px] overflow-auto"><table class="w-full border-collapse text-xs"><thead><tr class="bg-[#0f3b66] text-white sticky top-0"><th class="p-2">วันที่</th><th class="p-2 text-right">น้ำโจน 2</th><th class="p-2 text-right">น้ำโจน 16</th><th class="p-2 text-right">ระบม</th><th class="p-2 text-right">ลาดกระทิง</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="border p-1.5 text-center">${r.date}</td><td class="border p-1.5 text-right">${fmtNum(r.namchon2)}</td><td class="border p-1.5 text-right">${fmtNum(r.namchon16)}</td><td class="border p-1.5 text-right">${fmtNum(r.rabom)}</td><td class="border p-1.5 text-right">${fmtNum(r.latkrathing)}</td></tr>`).join('')}</tbody></table></div>
+      </div>`;
+    }
+    function renderDailyDataSheet(resKey) {
+      const meta = RESERVOIR_META[resKey], todayIdx = getDayOfYearIndex(state.workDate);
+      const slice = state[meta.dataSheet].slice(Math.max(0, todayIdx - 10), Math.min(365, todayIdx + 11));
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-base font-bold text-[#0f3b66]">data ${meta.name}</h2>
+        <table class="w-full border-collapse text-xs"><thead><tr class="bg-[#0f3b66] text-white"><th class="p-2">วันที่</th><th class="p-2 text-right">2566</th><th class="p-2 text-right">2567</th><th class="p-2 text-right">2568</th><th class="p-2 text-right">2569</th></tr></thead><tbody>${slice.map(r=>`<tr class="${r.idx===todayIdx?'bg-amber-100 font-bold':''}"><td class="border p-1.5 text-center">${r.date}</td><td class="border p-1.5 text-right">${fmtNum(r.y2566)}</td><td class="border p-1.5 text-right">${fmtNum(r.y2567)}</td><td class="border p-1.5 text-right">${fmtNum(r.y2568)}</td><td class="border p-1.5"><input type="number" step="0.001" class="w-full text-right bg-transparent outline-none" value="${r.y2569??''}" onchange="state['${meta.dataSheet}'][${r.idx}].y2569=this.value===''?null:+this.value;saveAllData(false);"/></td></tr>`).join('')}</tbody></table>
+      </div>`;
+    }
+    function renderReservoirChartSheet(resKey) {
+      const meta = RESERVOIR_META[resKey], todayIdx = getDayOfYearIndex(state.workDate), cur = state[meta.dataSheet][todayIdx];
+      return `<div class="print-card rounded-2xl bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center"><h2 class="text-base font-bold text-[#0f3b66]">กราฟเปรียบเทียบ ${meta.name} (2566–2569)</h2><div class="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-right"><div class="text-[11px] text-red-700">วันนี้ (${getThaiDayMonth(todayIdx)})</div><div class="text-base font-bold text-red-600 tabular-nums">${fmtNum(cur?.y2569)} ${meta.unit}</div></div></div>
+        <div class="relative h-[420px] w-full"><canvas id="single-res-chart"></canvas></div>
+      </div>`;
+    }
+    function renderPrintCenter() {
+      return `<div class="print-card rounded-2xl bg-white p-5 shadow-sm border border-slate-200 space-y-3"><h2 class="text-base font-bold text-[#0f3b66]">ศูนย์การพิมพ์ (Print Manager)</h2><p class="text-xs text-slate-600">เลือกชีต ขนาดกระดาษ และแนววางก่อนพิมพ์</p><button onclick="openPrintModal()" class="rounded-lg bg-[#c99a2e] px-4 py-2 text-xs font-semibold text-white">🖨️ เปิดหน้าต่างตั้งค่าการพิมพ์</button></div>`;
+    }
+    function clearImagesStorage() {
+      state.images = { bg_water_mgmt2: '', bg_info: '', bg_info_sbp9: '', bg_summary: '', bg_all_charts: '', siyat_chart_img: '', sig_reporter: '', sig_director: '' };
+      saveAllData(true); renderAll();
+    }
+    function renderHistoryBackup() {
+      const rows = state.history || [];
+      const stats = getStorageStats();
+      return `<div class="print-card rounded-2xl bg-white p-5 shadow-sm border border-slate-200 space-y-4">
+        <h2 class="text-base font-bold text-[#0f3b66]">ประวัติย้อนหลัง & สำรองข้อมูล (${APP_VERSION})</h2>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-xs">
+          <div class="flex justify-between font-semibold text-slate-700"><span>พื้นที่เก็บข้อมูลในเครื่อง (localStorage)</span><span>${stats.mb} MB (${stats.kb} KB) / ~5 MB</span></div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full ${stats.pct > 80 ? 'bg-rose-600' : 'bg-[#0f3b66]'}" style="width:${stats.pct}%"></div></div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="syncToNathaCloud(true)" class="rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white">☁️ ส่งสำรองเข้าโฟลเดอร์ ณฐ</button>
+          <button onclick="downloadFullJSON()" class="rounded-lg bg-[#0f3b66] px-4 py-2 text-xs font-semibold text-white">💾 ดาวน์โหลด JSON</button>
+          <button onclick="document.getElementById('json-restore-input').click()" class="rounded-lg border px-4 py-2 text-xs font-semibold">📂 กู้คืน JSON</button>
+          <button onclick="clearImagesStorage()" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">🖼️ ล้างรูปที่อัปโหลด (คืนพื้นที่)</button>
+          <button onclick="resetToDefault()" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">↺ รีเซ็ต</button>
+        </div>
+        <div class="space-y-2 text-xs">${rows.length ? rows.map((h, i) => `<div class="flex items-center justify-between rounded-lg border px-3 py-2"><span>${escapeHtml(h.workDate)} — ${escapeHtml(h.savedAt)}</span><button onclick="restoreHistory(${i})" class="rounded bg-blue-50 px-2.5 py-1 font-semibold text-[#0f3b66]">กู้คืน</button></div>`).join('') : '<div class="text-slate-500">ยังไม่มีประวัติที่บันทึกไว้</div>'}</div>
+      </div>`;
+    }
+
+    // Charts
+    function todayCalloutPlugin(todayIdx, unitLabel) {
+      return {
+        id: 'todayCallout',
+        afterDatasetsDraw(chart) {
+          const ds = chart.data.datasets[3], pt = chart.getDatasetMeta(3)?.data?.[todayIdx];
+          if (!pt || ds.data[todayIdx] == null) return;
+          const { ctx, chartArea } = chart;
+          ctx.save();
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#dc2626'; ctx.fill();
+          const boxW = 140, boxH = 26;
+          const boxX = Math.min(chartArea.right - boxW - 4, Math.max(chartArea.left + 4, pt.x - boxW / 2));
+          const boxY = Math.max(chartArea.top + 4, pt.y - 44);
+          ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#dc2626'; ctx.fillRect(boxX, boxY, boxW, boxH); ctx.strokeRect(boxX, boxY, boxW, boxH);
+          ctx.fillStyle = '#991b1b'; ctx.font = 'bold 11px Sarabun, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(`วันนี้ ${Number(ds.data[todayIdx]).toFixed(2)} ${unitLabel}`, boxX + boxW / 2, boxY + boxH / 2);
+          ctx.restore();
+        }
+      };
+    }
+    function initSummaryBarChart() {
+      const ctx = document.getElementById('summary-bar-chart');
+      if (!ctx) return;
+      const list = getReservoirSummaryList();
+      activeCharts.push(new Chart(ctx, { type: 'bar', data: { labels: list.map(r=>r.name), datasets: [{ data: list.map(r=>+r.pct.toFixed(2)), backgroundColor: list.map(r=>percentColor(r.pct)), borderRadius: 6 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 100 } }, plugins: { legend: { display: false } } } }));
+    }
+    function createComparisonChartConfig(resKey, isMini = false) {
+      const rows = state[RESERVOIR_META[resKey].dataSheet];
+      return { type: 'line', data: { labels: rows.map(r=>r.date), datasets: [
+        { label: '2566', data: rows.map(r=>r.y2566), borderColor: '#16a34a', borderWidth: 1.5, pointRadius: 0 },
+        { label: '2567', data: rows.map(r=>r.y2567), borderColor: '#2563eb', borderWidth: 1.5, pointRadius: 0 },
+        { label: '2568', data: rows.map(r=>r.y2568), borderColor: '#334155', borderWidth: 1.5, pointRadius: 0 },
+        { label: '2569', data: rows.map(r=>r.y2569), borderColor: '#dc2626', borderWidth: 2.5, pointRadius: 0 },
+      ] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { maxTicksLimit: isMini ? 6 : 12 } } } } };
+    }
+    function initSingleReservoirChart(resKey) {
+      const ctx = document.getElementById('single-res-chart');
+      if (!ctx) return;
+      const cfg = createComparisonChartConfig(resKey, false);
+      cfg.plugins = [todayCalloutPlugin(getDayOfYearIndex(state.workDate), RESERVOIR_META[resKey].unit)];
+      activeCharts.push(new Chart(ctx, cfg));
+    }
+    function initAllReservoirMiniCharts() {
+      Object.keys(RESERVOIR_META).forEach(k => { const ctx = document.getElementById(`mini-chart-${k}`); if (ctx) activeCharts.push(new Chart(ctx, createComparisonChartConfig(k, true))); });
+    }
+
+    // Helpers
+    function bindDraggableBadges(stageKey) {
+      const stage = document.getElementById(`stage-${stageKey}`);
+      if (!stage) return;
+      stage.querySelectorAll('.overlay-badge').forEach(badge => {
+        let dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
+        badge.addEventListener('mousedown', e => { dragging = true; sx = e.clientX; sy = e.clientY; ol = badge.offsetLeft; ot = badge.offsetTop; e.preventDefault(); });
+        window.addEventListener('mousemove', e => {
+          if (!dragging) return;
+          const rect = stage.getBoundingClientRect();
+          badge.style.left = `${Math.max(0, Math.min(82, ((ol + e.clientX - sx) / rect.width) * 100))}%`;
+          badge.style.top = `${Math.max(0, Math.min(82, ((ot + e.clientY - sy) / rect.height) * 100))}%`;
+        });
+        window.addEventListener('mouseup', () => {
+          if (!dragging) return; dragging = false;
+          const item = (state.badgePos[stageKey] || []).find(x => x.id === badge.dataset.badgeId);
+          if (item) { item.x = parseFloat(badge.style.left); item.y = parseFloat(badge.style.top); saveAllData(false); }
+        });
+      });
+    }
+    function compressDataUrl(dataUrl, maxWidth = 1280, quality = 0.78) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+    function uploadImageAsset(event, key) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const compressed = await compressDataUrl(reader.result);
+        state.images[key] = compressed;
+        saveAllData(false); renderAll();
+        showToast('บีบอัดและอัปโหลดรูปภาพเรียบร้อย');
+      };
+      reader.readAsDataURL(file);
+    }
+    function exportCurrentSheetExcel() {
+      const id = state.activeSheet;
+      const rows = id === 'sb1' ? getSB1ActiveRows() : id === 'sb2_gate' ? getSB2GateActiveRows() : id === 'sb2_pump' ? getSB2PumpActiveRows() : getReservoirSummaryList();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), id.slice(0, 30));
+      XLSX.writeFile(wb, `คป_ฉะเชิงเทรา_${id}_${state.workDate}.xlsx`);
+    }
+    function exportAllSheetsExcel() {
+      const wb = XLSX.utils.book_new();
+      const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows || []), name.slice(0, 31));
+      add('sb1', getSB1ActiveRows());
+      add('sb2_gate', getSB2GateActiveRows());
+      add('sb2_pump', getSB2PumpActiveRows());
+      add('siyat', state.siyat);
+      add('pluang', state.pluang);
+      add('table_input2', state.table_input2);
+      add('data_2568', state.data_2568);
+      add('data_namchon2', state.data_namchon2);
+      add('data_namchon16', state.data_namchon16);
+      add('data_rabom', state.data_rabom);
+      add('data_latkrathing', state.data_latkrathing);
+      XLSX.writeFile(wb, `คป_ฉะเชิงเทรา_2569_${state.workDate}.xlsx`);
+    }
+    function importExcelToCurrentSheet(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        if (!json.length) return showToast('ไม่พบข้อมูลในไฟล์ Excel', '⚠️');
+        const id = state.activeSheet;
+        if (id === 'sb1') state.sb1_snapshots[state.sb1_active_date || state.sb1_baseline_date] = json;
+        else if (id === 'sb2_gate') state.sb2_gate_snapshots[state.sb2_gate_active_date || state.sb2_gate_baseline_date] = json;
+        else if (id === 'sb2_pump') state.sb2_pump_snapshots[state.sb2_pump_active_date || state.sb2_pump_baseline_date] = json;
+        else if (id === 'table_input2') state.table_input2 = json;
+        else if (id === 'pluang') state.pluang = json;
+        else if (id === 'siyat') state.siyat = [json[0]];
+        saveAllData(false, true); renderAll(); showToast(`นำเข้า ${json.length} แถวสำเร็จ`, '📥');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+    function saveHistorySnapshot() {
+      state.history = state.history || [];
+      state.history.unshift({ workDate: state.workDate, savedAt: new Date().toLocaleString('th-TH'), snapshot: JSON.parse(JSON.stringify(buildCloudPayload().data)) });
+      state.history = state.history.slice(0, 30);
+      saveAllData(false, true); showToast('บันทึกประวัติย้อนหลังและส่งสำรองเรียบร้อย', '🕒');
+    }
+    function restoreHistory(idx) {
+      const h = state.history?.[idx];
+      if (!h?.snapshot) return;
+      state = Object.assign(createDefaultState(), h.snapshot, { history: state.history, images: state.images });
+      saveAllData(true); renderAll();
+    }
+    function downloadFullJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `คป_ฉะเชิงเทรา_${state.workDate}.json`;
+      a.click();
+    }
+    function restoreFullJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state = Object.assign(createDefaultState(), JSON.parse(reader.result)); saveAllData(false); renderAll(); showToast('กู้คืน JSON เรียบร้อย'); };
+      reader.readAsText(file);
+    }
+    function resetToDefault() { localStorage.removeItem(STORAGE_KEY); state = createDefaultState(); renderAll(); showToast('รีเซ็ตเรียบร้อย'); }
+    function openPrintModal() {
+      const sel = document.getElementById('print-sheet-select');
+      sel.innerHTML = NAV_GROUPS.flatMap(g => g.items).map(it => `<option value="${it.id}" ${it.id===state.activeSheet?'selected':''}>${it.label}</option>`).join('');
+      const isInfo = state.activeSheet === 'info' || state.activeSheet === 'info_sbp9';
+      document.getElementById('print-paper-size').value = isInfo ? 'A3' : 'A4';
+      document.getElementById('print-recommend-note').textContent = isInfo ? 'แนะนำ A3/A2 แนวนอน' : 'แนะนำ A4 แนวนอน';
+      document.getElementById('print-modal').classList.remove('hidden');
+      document.getElementById('print-modal').classList.add('flex');
+    }
+    function closePrintModal() { document.getElementById('print-modal').classList.add('hidden'); document.getElementById('print-modal').classList.remove('flex'); }
+    function executePrint() {
+      const targetSheet = document.getElementById('print-sheet-select').value;
+      const size = document.getElementById('print-paper-size').value;
+      const orient = document.querySelector('input[name="print-orient"]:checked').value;
+      document.getElementById('dynamic-print-page').textContent = `@page { size: ${size} ${orient}; margin: 8mm; }`;
+      if (targetSheet && targetSheet !== state.activeSheet) { state.activeSheet = targetSheet; renderAll(); }
+      closePrintModal();
+      setTimeout(() => window.print(), 200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { syncTodayToDailySheets(); renderAll(); initAutoCloudSync(); });
+  </script>
+</body>
+</html>
